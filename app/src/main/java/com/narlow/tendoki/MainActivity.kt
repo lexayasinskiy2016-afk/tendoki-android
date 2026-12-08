@@ -279,7 +279,7 @@ class MainActivity : AppCompatActivity() {
             speak("Включаю твои любимые!") {
                 askedAt = System.currentTimeMillis()
                 if (!spotify.playPlaylist(fav)) speak("Не нашёл приложение Spotify.") { setMood(FaceView.Mood.IDLE) }
-                else setMood(FaceView.Mood.DANCE, "🎶 любимые")
+                else { setMood(FaceView.Mood.DANCE, "🎶 любимые"); comeBack() }
             }
             return
         }
@@ -319,9 +319,18 @@ class MainActivity : AppCompatActivity() {
         val nice = q.replace(Regex("(\\d)\\s?д(?![а-я])"), "$1Д")
         speak("Включаю «$nice» в Spotify!") {
             askedAt = System.currentTimeMillis()
-            if (spotify.playSearch(nice, nice, null)) setMood(FaceView.Mood.DANCE, "🎶 ищу «$nice» в Spotify…")
+            if (spotify.playSearch(nice, nice, null)) { setMood(FaceView.Mood.DANCE, "🎶 ищу «$nice» в Spotify…"); comeBack() }
             else speak("Spotify не открылся.") { setMood(FaceView.Mood.IDLE) }
         }
+    }
+
+    /** Spotify открывается, чтобы начать играть, а через пару секунд TENDOKI возвращается на экран. */
+    private fun comeBack() {
+        main.postDelayed({
+            try {
+                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            } catch (e: Exception) { }
+        }, 2500)
     }
 
     private fun fmt(d: Double): String = if (d == Math.floor(d) && !d.isInfinite()) d.toLong().toString() else String.format(Locale.US, "%.2f", d).trimEnd('0').trimEnd('.')
