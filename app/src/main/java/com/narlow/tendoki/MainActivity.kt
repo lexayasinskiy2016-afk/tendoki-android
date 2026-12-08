@@ -58,7 +58,7 @@ class MainActivity : AppCompatActivity() {
         spotify = SpotifyControl(this)
         spotify.onTrack = { name, artist -> onSpotifyTrack(name, artist) }
         spotify.onPlaying = { p ->
-            if (p && face.mood == FaceView.Mood.IDLE) setMood(FaceView.Mood.DANCE)
+            if (p && (face.mood == FaceView.Mood.IDLE || face.mood == FaceView.Mood.HAPPY)) setMood(FaceView.Mood.DANCE)
             if (!p && face.mood == FaceView.Mood.DANCE) setMood(FaceView.Mood.IDLE)
             if (nowPlaying.text.isNotEmpty()) nowPlaying.text = (if (p) "🎶 " else "⏸ ") + nowPlaying.text.toString().removePrefix("🎶 ").removePrefix("⏸ ")
         }
@@ -275,11 +275,10 @@ class MainActivity : AppCompatActivity() {
         if (Regex("тише").containsMatchIn(s)) { spotify.volume(false); back(); return }
         if (Regex("предыдущ|назад").containsMatchIn(s)) { spotify.previous(); back(); return }
         if (Regex("любим|мой плейлист").containsMatchIn(s)) {
-            val fav = getSharedPreferences("tendoki", MODE_PRIVATE).getString("fav", "Любимые треки") ?: "Любимые треки"
-            speak("Включаю твои любимые!") {
+            speak("Открываю твои любимые!") {
                 askedAt = System.currentTimeMillis()
-                if (!spotify.playPlaylist(fav)) speak("Не нашёл приложение Spotify.") { setMood(FaceView.Mood.IDLE) }
-                else { setMood(FaceView.Mood.DANCE, "🎶 любимые"); comeBack() }
+                if (spotify.openLiked()) setMood(FaceView.Mood.HAPPY, "Нажми ▶ в «Любимых треках», и я начну танцевать 💃")
+                else speak("Spotify не открылся.") { setMood(FaceView.Mood.IDLE) }
             }
             return
         }
@@ -316,10 +315,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun playQuery(q: String) {
         if (!spotify.isInstalled()) { speak("На телефоне нет Spotify. Установи его из Google Play.") { setMood(FaceView.Mood.IDLE) }; return }
-        val nice = q.replace(Regex("(\\d)\\s?д(?![а-я])"), "$1Д")
-        speak("Включаю «$nice» в Spotify!") {
+        val nice = q.replace(Regex("(\\d)\\s?д(?![а-я])"), "$1Д").replace(Regex("(\\d)\\s?d\\b", RegexOption.IGNORE_CASE), "$1Д")
+        speak("Открываю «$nice» в Spotify!") {
             askedAt = System.currentTimeMillis()
-            if (spotify.playSearch(nice, nice, null)) { setMood(FaceView.Mood.DANCE, "🎶 ищу «$nice» в Spotify…"); comeBack() }
+            if (spotify.playSearch(nice, nice, null)) setMood(FaceView.Mood.HAPPY, "Нажми на песню в Spotify, и я начну танцевать 💃")
             else speak("Spotify не открылся.") { setMood(FaceView.Mood.IDLE) }
         }
     }

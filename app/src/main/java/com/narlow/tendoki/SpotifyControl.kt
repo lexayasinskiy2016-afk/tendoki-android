@@ -47,6 +47,15 @@ class SpotifyControl(private val context: Context) {
         return try { context.startActivity(i); true } catch (e: ActivityNotFoundException) { false }
     }
 
+    /** Открыть страницу «Любимые треки» в Spotify. */
+    fun openLiked(): Boolean {
+        val i = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("spotify:collection:tracks")).apply {
+            setPackage("com.spotify.music")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try { context.startActivity(i); true } catch (e: ActivityNotFoundException) { false }
+    }
+
     /** «Включи любимые»: просим Spotify найти плейлист. */
     fun playPlaylist(name: String): Boolean {
         val i = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
