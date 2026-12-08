@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -130,7 +131,10 @@ class MainActivity : AppCompatActivity() {
         set.addView(label("Spotify", 20f, ink, true).apply { gravity = Gravity.START })
         spotifyInfo = label("", 14f, mute, false).apply { gravity = Gravity.START }
         set.addView(spotifyInfo)
-        set.addView(label("Чтобы TENDOKI знал, что сейчас играет: открой Spotify → Настройки → включи «Device Broadcast Status» («Трансляция статуса устройства»).", 14f, mute, false).apply { gravity = Gravity.START })
+        set.addView(label("Чтобы песни включались БЕЗ переброса в Spotify, разреши TENDOKI управлять музыкой: нажми кнопку ниже и включи TENDOKI в списке «Доступ к уведомлениям». Уведомления TENDOKI не читает, это нужно только для плеера.", 14f, mute, false).apply { gravity = Gravity.START })
+        set.addView(button("Разрешить управлять музыкой", orange, Color.WHITE) {
+            try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } catch (e: Exception) { spotifyInfo.text = "Открой: Настройки → Приложения → Специальный доступ → Доступ к уведомлениям" }
+        }, full(top = 10))
         playlistInput = edit("Название плейлиста «любимые»").apply {
             setText(getSharedPreferences("tendoki", MODE_PRIVATE).getString("fav", "Любимые треки"))
         }
@@ -161,7 +165,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        spotifyInfo.text = if (spotify.isInstalled()) "Spotify найден на телефоне ✅" else "Spotify не установлен. Установи его из Google Play."
+        spotifyInfo.text = when {
+            !spotify.isInstalled() -> "Spotify не установлен. Установи его из Google Play."
+            !spotify.hasAccess() -> "Spotify найден ✅ Но управление музыкой ещё не разрешено ⬇️"
+            else -> "Spotify найден ✅ Управление музыкой разрешено ✅"
+        }
+        spotify.controller()
     }
 
     override fun onDestroy() {
@@ -276,11 +285,7 @@ class MainActivity : AppCompatActivity() {
         if (Regex("предыдущ|назад").containsMatchIn(s)) { spotify.previous(); back(); return }
         if (Regex("любим|мой плейлист").containsMatchIn(s)) {
             val fav = getSharedPreferences("tendoki", MODE_PRIVATE).getString("fav", "Любимые треки") ?: "Любимые треки"
-            speak("Включаю твои любимые!") {
-                askedAt = System.currentTimeMillis()
-                if (!spotify.playPlaylist(fav)) speak("Не нашёл приложение Spotify.") { setMood(FaceView.Mood.IDLE) }
-                else { setMood(FaceView.Mood.DANCE, "🎶 любимые"); comeBack() }
-            }
+            speak("Включаю твои любимые!") { startMusic("любимые") { spotify.playPlaylist(fav) } }
             return
         }
         if (waitSong || Regex("включи|поставь|музык|песн").containsMatchIn(s)) {
@@ -316,11 +321,28 @@ class MainActivity : AppCompatActivity() {
 
     private fun playQuery(q: String) {
         if (!spotify.isInstalled()) { speak("На телефоне нет Spotify. Установи его из Google Play.") { setMood(FaceView.Mood.IDLE) }; return }
-        val nice = q.replace(Regex("(\\d)\\s?д(?![а-я])"), "$1Д")
-        speak("Включаю «$nice» в Spotify!") {
-            askedAt = System.currentTimeMillis()
-            if (spotify.playSearch(nice, nice, null)) { setMood(FaceView.Mood.DANCE, "🎶 ищу «$nice» в Spotify…"); comeBack() }
-            else speak("Spotify не открылся.") { setMood(FaceView.Mood.IDLE) }
+        val nice = q.replace(Regex("(\\d)\\s?д(?![а-я])"), "$1Д").replace(Regex("(\\d)\\s?d\\b", RegexOption.IGNORE_CASE), "$1Д")
+        speak("Включаю «$nice»!") { startMusic(nice) { spotify.playSearch(nice) } }
+    }
+
+    /** Включить музыку: напрямую через плеер, а если его нет, через приложение Spotify. */
+    private fun startMusic(what: String, play: () -> SpotifyControl.How) {
+        askedAt = System.currentTimeMillis()
+        if (spotify.hasAccess() && spotify.controller() == null) {
+            // Плеер Spotify ещё не запущен: открываем Spotify, ждём и включаем через плеер.
+            setMood(FaceView.Mood.THINK, "Запускаю Spotify…")
+            spotify.openSpotify()
+            main.postDelayed({
+                play()
+                setMood(FaceView.Mood.DANCE, "🎶 $what")
+                comeBack()
+            }, 3500)
+            return
+        }
+        when (play()) {
+            SpotifyControl.How.DIRECT -> setMood(FaceView.Mood.DANCE, "🎶 $what")
+            SpotifyControl.How.OPENED_SPOTIFY -> { setMood(FaceView.Mood.DANCE, "🎶 $what"); comeBack() }
+            SpotifyControl.How.FAILED -> speak("Spotify не открылся.") { setMood(FaceView.Mood.IDLE) }
         }
     }
 
