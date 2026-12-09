@@ -43,6 +43,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebMic: PermissionRequest? = null
     private var listenAfterPermission = false
+    private var wantPartial = false
 
     private val pickAudio = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         fileCallback?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
@@ -138,7 +139,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     /** Это видит страница как window.TDK */
     inner class Bridge {
-        @JavascriptInterface fun listen() = runOnUiThread {
+        @JavascriptInterface fun listen(partial: String) = runOnUiThread {
+            wantPartial = partial == "1"
             if (hasMic()) startListen() else { listenAfterPermission = true; askMic.launch(Manifest.permission.RECORD_AUDIO) }
         }
         @JavascriptInterface fun stopListen() = runOnUiThread { recognizer?.stopListening() }
@@ -159,7 +161,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         r.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: Bundle) {
                 val text = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                if (!text.isNullOrBlank()) js("__tdkHeard(" + JSONObject.quote(text) + ")")
+                if (!text.isNullOrBlank()) js("__tdkHeard(" + JSONObject.quote(text) + ",true)")
                 end()
             }
             override fun onError(error: Int) {
@@ -172,13 +174,17 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             override fun onRmsChanged(rmsdB: Float) {}
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
-            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onPartialResults(partialResults: Bundle?) {
+                val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                if (wantPartial && !text.isNullOrBlank()) js("__tdkHeard(" + JSONObject.quote(text) + ",false)")
+            }
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            if (wantPartial) putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         }
         r.startListening(intent)
     }
