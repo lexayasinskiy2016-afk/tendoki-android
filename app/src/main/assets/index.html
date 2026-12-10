@@ -76,12 +76,21 @@ body.party .ring.on{animation:party 2s linear infinite;height:12px}body.party .d
 .fx{position:fixed;inset:0;pointer-events:none;z-index:0}
 .wrap{position:relative;z-index:1}
 .now .b{height:40px;padding:0 12px}
+canvas{transition:transform .35s ease,opacity .35s ease}
+.dev{transition:padding .5s cubic-bezier(.2,.8,.2,1)}
+.dev.vid .hat{top:-78px}.dev.vid .hat.phones,.dev.vid .hat.wreath{top:-60px}
+.dev.tov canvas{transform:scale(.25);opacity:0}
+.dev.vid .fv{animation:toPlayer .65s cubic-bezier(.2,.9,.25,1.15)}
+@keyframes toPlayer{from{transform:scale(.3) rotate(-4deg);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+.dev.back canvas{animation:fromPlayer .6s cubic-bezier(.2,.9,.25,1.15)}
+@keyframes fromPlayer{from{transform:scale(1.35);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){canvas,.dev{transition:none}.dev.vid .fv,.dev.back canvas{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <h1>TENDOKI</h1>
-<p class="sub">Скажи «включи 2Д», и песня сама заиграет · <b>версия 20 · Android</b></p>
+<p class="sub">Скажи «включи 2Д», и песня сама заиграет · <b>версия 21 · Android</b></p>
 <div class="dev"><div class="scr"><canvas id="c" width="128" height="64"></canvas><div class="fv" id="ytBox" hidden><iframe id="yt" title="Клип YouTube" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div></div><div class="ring" id="ring"></div></div>
 <div class="st" id="st">ждёт команду</div>
 <div class="you" id="you"></div>
@@ -170,20 +179,26 @@ idle(t,n){if(t>blinkAt){blink=1;if(t>blinkAt+140){blink=0;blinkAt=t+1800+Math.ra
 listen(t){rr(LX,EY,20,26,8);rr(RX,EY,20,26,8);const k=Math.floor(t/250)%3;for(let i=0;i<=k;i++){arc(18,EY,6+i*6,P*.7,P*1.3,2);arc(110,EY,6+i*6,-P*.3,P*.3,2);}},
 think(t){rr(LX+6,EY-4,18,24,8);rr(RX+6,EY-4,18,10,4);const n=Math.floor(t/300)%4;for(let i=0;i<n;i++)circ(102+i*8,54-i*2,2);},
 talk(t){const s=Math.sin(t/90);rr(LX,EY-2,22,24,8);rr(RX,EY-2,22,24,8);x.beginPath();x.ellipse(64,52,9,2+Math.abs(s)*4,0,0,7);x.fill();},
-dance(t){const dx=Math.sin(t/220)*10,dy=-Math.abs(Math.sin(t/220))*5;x.save();x.translate(64+dx,dy);x.rotate(Math.sin(t/220)*.12);x.translate(-64,0);
- arc(LX,EY+6,12,P+.3,-.3,4);arc(RX,EY+6,12,P+.3,-.3,4);x.beginPath();x.arc(64,44,9,0,P);x.fill();x.restore();
+dance(t){const g=grow(t,900),dx=Math.sin(t/220)*10*g,dy=-Math.abs(Math.sin(t/220))*5*g;x.save();x.translate(64+dx,dy);x.rotate(Math.sin(t/220)*.12*g);x.translate(-64,0);
+ arc(LX,EY+6,12,P+.3,-.3,4);arc(RX,EY+6,12,P+.3,-.3,4);x.beginPath();x.arc(64,44,Math.max(.5,9*grow(t,400)),0,P);x.fill();x.restore();
  const k=(t/20)%64;txt('♪',14,4,60-k);txt('♫',14,112,60-((k+32)%64));},
 huh(t){const b=Math.sin(t/160)*2;x.save();x.translate(64,32);x.rotate(.12);x.translate(-64,-32);rr(LX,EY+2,22,26,8);rr(RX,EY+4,14,16,5);x.restore();txt('?',20,106,22+b);line([[54,54],[60,51],[66,55],[74,52]],2);},
-happy(t){arc(LX,EY+6,12,P+.3,-.3,5);arc(RX,EY+6,12,P+.3,-.3,5);arc(64,42,9,.3,P-.3,3);},
+happy(t){const g=grow(t,380);arc(LX,EY+6,12,P+.3,-.3,5);arc(RX,EY+6,12,P+.3,-.3,5);if(g>.05)arc(64,42-(1-g)*4,1+8*g,.3,P-.3,1+2*g);},
 sleep(t){arc(LX,EY,11,.3,P-.3,3);arc(RX,EY,11,.3,P-.3,3);const k=(t/60)%30;txt('Z',14,104,16-k/3);txt('z',10,116,28-k/4);},
 clock(t){const d=new Date(),h=String(d.getHours()).padStart(2,'0'),m=String(d.getMinutes()).padStart(2,'0');x.font='bold 30px monospace';x.textAlign='center';x.fillText(h+(Math.floor(t/500)%2?' ':':')+m,64,40);x.font='bold 10px sans-serif';x.fillText(d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'}),64,56);x.textAlign='left';},
-alarm(t){const j=Math.abs(Math.sin(t/120))*4;rr(LX,EY-j,24,30,9);rr(RX,EY-j,24,30,9);x.beginPath();x.ellipse(64,52,7,6,0,0,7);x.fill();txt('!',20,8,24-j);txt('!',20,112,24-j);}
+alarm(t){const j=Math.abs(Math.sin(t/120))*4*grow(t,300);rr(LX,EY-j,24,30,9);rr(RX,EY-j,24,30,9);x.beginPath();x.ellipse(64,52,7,6,0,0,7);x.fill();txt('!',20,8,24-j);txt('!',20,112,24-j);}
 };
 const L={idle:'ждёт команду',listen:'слушает…',think:'думает…',talk:'говорит',dance:'играет музыка',huh:'не понял',happy:'радуется',sleep:'ночник',alarm:'будильник!',clock:'часы'};
-function set(m,s){if(m!=='clock'){try{lastAct=Date.now();}catch(e){}}mood=m;t0=performance.now();st.textContent=L[m];ring.classList.toggle('on',m!=='idle');if(s!==undefined)say.textContent=s;}
+let prevMood=null,prevT0=0,trStart=-1e9;const TRMS=matchMedia('(prefers-reduced-motion: reduce)').matches?1:440;
+function ease(k){k=Math.max(0,Math.min(1,k));return k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;}
+function grow(t,ms){return ease(t/(ms||350));}
+function set(m,s){if(m!=='clock'){try{lastAct=Date.now();}catch(e){}}if(m!==mood){prevMood=mood;prevT0=t0;trStart=performance.now();}mood=m;t0=performance.now();st.textContent=L[m];ring.classList.toggle('on',m!=='idle');if(s!==undefined)say.textContent=s;}
 function at(ms,f){timers.push(setTimeout(f,ms));}
 function clear(){timers.forEach(clearTimeout);timers=[];}
-function frame(n){x.fillStyle=B;x.fillRect(0,0,128,64);x.fillStyle=C;try{if(n<waveUntil){const a=anim;anim={type:'wave',start:waveUntil-1500};drawAnim(n);anim=a;}else if(!drawAnim(n)){F[mood](n-t0,n);if(mood!=='clock')faceAcc();}}catch(e){}requestAnimationFrame(frame);}
+function frame(n){x.fillStyle=B;x.fillRect(0,0,128,64);x.fillStyle=C;try{if(n<waveUntil){const a=anim;anim={type:'wave',start:waveUntil-1500};drawAnim(n);anim=a;}else if(!drawAnim(n)){const k=(n-trStart)/TRMS;
+  if(k<1&&prevMood&&F[prevMood]){const first=k<.5,m=first?prevMood:mood,tt=first?n-prevT0:n-t0,sq=first?1-ease(k*2):ease((k-.5)*2);
+   x.save();x.globalAlpha=.35+.65*sq;x.translate(0,EY);x.scale(1,Math.max(.06,sq));x.translate(0,-EY);F[m](tt,n);if(m!=='clock')faceAcc();x.restore();}
+  else{F[mood](n-t0,n);if(mood!=='clock')faceAcc();}}}catch(e){}requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 
 
@@ -205,8 +220,8 @@ let waveUntil=0;
 function playVideo(id,list){curId=id||'';setTimeout(()=>{try{watchdog();}catch(e){}},0);
  const tail='autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);
  const src=list?'https://www.youtube.com/embed/videoseries?list='+encodeURIComponent(list)+'&'+tail:'https://www.youtube.com/embed/'+encodeURIComponent(id)+'?'+tail;
- const go=()=>{$('ytBox').hidden=false;yt.src=src;};
- if($('ytBox').hidden){waveUntil=performance.now()+1500;setTimeout(go,1500);}else go();
+ const go=()=>{const d=document.querySelector('.dev');d.classList.remove('tov');$('ytBox').hidden=false;yt.src=src;};
+ if($('ytBox').hidden){waveUntil=performance.now()+1500;setTimeout(()=>document.querySelector('.dev').classList.add('tov'),1150);setTimeout(go,1500);}else go();
  playing=true;$('pp').textContent='⏸';}
 function volume(v){if(playing)cmd('setVolume',[Math.round(v*vol)]);}
 $('pp').onclick=()=>{if(!yt.src)return;if(playing){cmd('pauseVideo');playing=false;$('pp').textContent='▶';set('idle');}else{cmd('playVideo');playing=true;$('pp').textContent='⏸';set('dance','🎶 '+curName);}};
@@ -863,7 +878,7 @@ $('sndx').onclick=clearSound;$('stopAlarm').onclick=()=>{const k=ringing&&ringin
 $('city').value=ls.get('tdk_city')||'';$('citys').onclick=()=>{ls.set('tdk_city',$('city').value.trim());$('citys').textContent='Сохранено ✓';setTimeout(()=>$('citys').textContent='Сохранить',1500);};
 drawAlarms();loadSound();drawFavs();drawTodos();drawVoiceBox();loadVoices2();drawHat();
 $('gvoice').onclick=e=>{e.stopPropagation();voiceJump(!voiceGame);};
-new MutationObserver(()=>document.querySelector('.dev').classList.toggle('vid',!$('ytBox').hidden)).observe($('ytBox'),{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(()=>{const d=document.querySelector('.dev'),v=!$('ytBox').hidden;if(!v&&d.classList.contains('vid')){d.classList.add('back');setTimeout(()=>d.classList.remove('back'),700);}d.classList.toggle('vid',v);}).observe($('ytBox'),{attributes:true,attributeFilter:['hidden']});
 $('nx').onclick=()=>answer('следующая');$('sx').onclick=()=>answer('выключи');
 {const c=vset();$('pitch').value=c.pitch;$('rate').value=c.rate;$('pv').textContent=c.pitch;$('rv').textContent=c.rate;}
 $('pitch').oninput=e=>{ls.set('tdk_pitch',e.target.value);$('pv').textContent=e.target.value;};
