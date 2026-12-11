@@ -74,7 +74,7 @@ canvas{transition:transform .35s ease,opacity .35s ease}
 <body>
 <div class="wrap">
 <h1>TENDOKI</h1>
-<p class="sub">Скажи «включи 2Д», и песня сама заиграет · <b>версия 21</b></p>
+<p class="sub">Скажи «включи 2Д», и песня сама заиграет · <b>версия 22</b></p>
 <div class="dev"><div class="scr"><canvas id="c" width="128" height="64"></canvas><div class="fv" id="ytBox" hidden><iframe id="yt" title="Клип YouTube" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div></div><div class="ring" id="ring"></div></div>
 <div class="st" id="st">ждёт команду</div>
 <div class="you" id="you"></div>
@@ -861,6 +861,7 @@ $('sndf').onchange=e=>{const f=e.target.files[0];if(f)saveSound(f);e.target.valu
 $('sndx').onclick=clearSound;$('stopAlarm').onclick=()=>{const k=ringing&&ringing.kind;stopRing(true);if(k==='alarm')morning();};
 $('city').value=ls.get('tdk_city')||'';$('citys').onclick=()=>{ls.set('tdk_city',$('city').value.trim());$('citys').textContent='Сохранено ✓';setTimeout(()=>$('citys').textContent='Сохранить',1500);};
 drawAlarms();loadSound();drawFavs();drawTodos();drawVoiceBox();loadVoices2();drawHat();
+window.TENDOKI_API={answer:t=>answer(String(t||'')),set:(m,t)=>set(m,t),mood:()=>mood};
 $('gvoice').onclick=e=>{e.stopPropagation();voiceJump(!voiceGame);};
 new MutationObserver(()=>{const d=document.querySelector('.dev'),v=!$('ytBox').hidden;if(!v&&d.classList.contains('vid')){d.classList.add('back');setTimeout(()=>d.classList.remove('back'),700);}d.classList.toggle('vid',v);}).observe($('ytBox'),{attributes:true,attributeFilter:['hidden']});
 $('nx').onclick=()=>answer('следующая');$('sx').onclick=()=>answer('выключи');

@@ -1,0 +1,23 @@
+<script>
+/* Orange Pi: микрофон и голос даёт tendoki_helper.py */
+(function(){if(!/[?&]pi=1/.test(location.search))return;document.documentElement.classList.add('pi');
+ let cur=null,waitCmd=0;
+ function SR(){this.lang='ru-RU';this.interimResults=false;this.continuous=false;}
+ SR.prototype.start=function(){cur=this;};
+ SR.prototype.stop=SR.prototype.abort=function(){if(cur===this){cur=null;if(this.onend)this.onend();}};
+ window.SpeechRecognition=window.webkitSpeechRecognition=SR;
+ window.SpeechSynthesisUtterance=function(t){this.text=t;this.pitch=1;this.rate=1;this.volume=1;this.lang='ru-RU';};
+ const tdkSynth={speak(u){fetch('/say',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:String(u.text||''),rate:+u.rate||1})}).catch(()=>{}).finally(()=>{if(u.onend)u.onend();});},
+  cancel(){fetch('/stop-say',{method:'POST'}).catch(()=>{});},getVoices(){return[];},onvoiceschanged:null,speaking:false,pending:false};try{Object.defineProperty(window,'speechSynthesis',{value:tdkSynth,configurable:true,writable:true});}catch(e){}
+ const res=(t,fin)=>({resultIndex:0,results:[{0:{transcript:t},isFinal:fin,length:1}]});
+ function onMsg(e){let d;try{d=JSON.parse(e.data);}catch(x){return;}const api=window.TENDOKI_API;
+  if(d.type==='partial'){if(cur&&cur.interimResults&&cur.onresult)cur.onresult(res(d.text,false));return;}
+  if(d.type!=='final')return;
+  if(cur){const r=cur;if(r.onresult)r.onresult(res(d.text,true));if(!r.continuous){cur=null;if(r.onend)r.onend();}return;}
+  if(!api)return;
+  if(d.wake){if(d.cmd)api.answer(d.cmd);else{waitCmd=Date.now()+7000;api.set('listen','Слушаю…');}return;}
+  if(Date.now()<waitCmd){waitCmd=0;api.answer(d.text);}}
+ function connect(){const es=new EventSource('/events');es.onmessage=onMsg;es.onerror=()=>{es.close();setTimeout(connect,2000);};}
+ connect();
+})();
+</script>
