@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TENDOKI + YouTube</title>
+<style>
+:root{--bg:#16120f;--ink:#fbeee2;--mute:#c9ad99;--body:#ff7a2f;--body2:#e05f17;--cy:#5adcff;--card:#241c17;--sp:#1db954}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.wrap{max-width:620px;margin:0 auto;padding:24px 16px 40px;text-align:center}
+h1{margin:0 0 4px;font-size:40px}
+.sub{color:var(--mute);margin:0 0 18px}
+.dev{position:relative;margin:0 auto;width:min(100%,440px);aspect-ratio:1/.82;background:var(--body);border-radius:46% 46% 38% 38%/50% 50% 34% 34%;box-shadow:inset 0 -18px 0 var(--body2);display:grid;place-items:center}
+.scr{width:78%;background:#000;border-radius:16px;padding:10px}
+canvas{width:100%;display:block;image-rendering:pixelated}
+.ring{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);width:58%;height:8px;border-radius:8px;background:#ffd9c0;opacity:.6}
+.ring.on{background:var(--cy);opacity:1;box-shadow:0 0 18px var(--cy)}
+.st{color:var(--mute);font-size:14px;margin:12px 0 6px}
+.you{color:var(--mute);font-size:14px;min-height:22px}
+.bub{background:var(--card);border-radius:18px;padding:14px 18px;min-height:56px;margin:0 auto 16px;max-width:460px;font-size:18px}
+.mic{width:84px;height:84px;border-radius:50%;border:0;background:var(--body);color:#fff;font-size:34px;cursor:pointer;box-shadow:0 8px 0 var(--body2)}
+.mic.live{background:#e0245e;box-shadow:0 8px 0 #a3123f}
+.row{display:flex;gap:8px;max-width:460px;margin:16px auto 0}
+.row input{flex:1;height:48px;border-radius:12px;border:2px solid #3a2e26;background:var(--card);color:var(--ink);padding:0 14px;font-size:16px}
+button.b{height:48px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);padding:0 16px;font-weight:700;cursor:pointer}
+button.sp{background:var(--sp);color:#06210f}
+.box{background:var(--card);border-radius:18px;padding:18px;margin:18px auto 0;max-width:520px;text-align:left}
+.box h2{margin:0 0 8px;font-size:20px}
+.box p,.box li{color:var(--mute);font-size:14px}
+code{background:#000;padding:2px 6px;border-radius:6px;color:var(--cy);word-break:break-all}
+.err{color:#ff6b6b;font-size:14px;min-height:20px;margin-top:10px}
+.now{display:none;align-items:center;gap:10px;margin:14px auto 0;max-width:460px;padding:10px 12px;border-radius:12px;background:#30241c}
+.now.on{display:flex}.now b{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.np{display:flex;gap:14px;align-items:center;max-width:460px;margin:0 auto 16px;padding:10px;border-radius:18px;background:#30241c;text-align:left}
+.np[hidden]{display:none}
+.np iframe{width:200px;height:200px;border:0;border-radius:12px;flex:none;background:#000}
+.npt{display:flex;flex-direction:column;gap:4px}.npt small{color:var(--mute)}.npt b{font-size:18px}
+@media(max-width:480px){.np{flex-direction:column}}
+button.r{background:#ff0033;color:#fff}
+body.night{background:#000}body.night .wrap>*:not(.dev){opacity:.15}body.night .dev{filter:brightness(.35)}body.night .ring.on{background:#ffb070;box-shadow:0 0 40px #ffb070}
+.alist{list-style:none;padding:0;margin:8px 0 0}.alist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #3a2e26}.alist .b{height:36px}
+.np.big iframe{width:min(420px,80vw);height:240px}
+.gbox{max-width:640px;margin:0 auto 16px;position:relative}.gbox[hidden]{display:none}.gbox canvas{width:100%;display:block;border-radius:16px;cursor:pointer;touch-action:manipulation}.gbox .row{margin-top:10px;gap:10px}.gbox .b{height:44px}.gbox #gvoice[aria-pressed=true]{background:#5adcff;color:#06222b}
+@keyframes party{0%{background:#ff4d6d;box-shadow:0 0 24px #ff4d6d}25%{background:#ffd34d;box-shadow:0 0 24px #ffd34d}50%{background:#5adcff;box-shadow:0 0 24px #5adcff}75%{background:#7dff7a;box-shadow:0 0 24px #7dff7a}100%{background:#ff4d6d;box-shadow:0 0 24px #ff4d6d}}
+body.party .ring.on{animation:party 2s linear infinite;height:12px}body.party .dev{animation:bump .5s ease-in-out infinite alternate}@keyframes bump{from{transform:scale(1)}to{transform:scale(1.015)}}
+.scr{position:relative}
+.fv[hidden]{display:none}
+.fv iframe{display:block;width:100%;aspect-ratio:16/9;min-height:200px;min-width:200px;border:0;border-radius:10px;background:#000}
+.dev.vid{aspect-ratio:auto;padding:40px 0 56px}
+.dev.vid canvas{display:none}
+.dev.vid.big{width:min(100%,600px)}.dev.vid.big .scr{width:88%}
+.hat{position:absolute;left:50%;top:-13%;width:32%;transform:translateX(-50%) rotate(-8deg);pointer-events:none;z-index:2}
+.hat svg{display:block;width:100%;height:auto}
+.hat.phones{width:100%;top:-9%;transform:translateX(-50%)}
+.hat.wreath{width:78%;top:-8%;transform:translateX(-50%)}
+.hat.cap{width:44%;top:-13%}
+.hat.bow{width:24%;top:-8%;left:70%}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1}
+.now .b{height:40px;padding:0 12px}
+canvas{transition:transform .35s ease,opacity .35s ease}
+.dev{transition:padding .5s cubic-bezier(.2,.8,.2,1)}
+.dev.vid .hat{top:-78px}.dev.vid .hat.phones,.dev.vid .hat.wreath{top:-60px}
+.dev.tov canvas{transform:scale(.25);opacity:0}
+.dev.vid .fv{animation:toPlayer .65s cubic-bezier(.2,.9,.25,1.15)}
+@keyframes toPlayer{from{transform:scale(.3) rotate(-4deg);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+.dev.back canvas{animation:fromPlayer .6s cubic-bezier(.2,.9,.25,1.15)}
+@keyframes fromPlayer{from{transform:scale(1.35);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){canvas,.dev{transition:none}.dev.vid .fv,.dev.back canvas{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>TENDOKI</h1>
+<p class="sub">Скажи «включи 2Д», и песня сама заиграет · <b>версия 21</b></p>
+<div class="dev"><div class="scr"><canvas id="c" width="128" height="64"></canvas><div class="fv" id="ytBox" hidden><iframe id="yt" title="Клип YouTube" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div></div><div class="ring" id="ring"></div></div>
+<div class="st" id="st">ждёт команду</div>
+<div class="you" id="you"></div>
+<div class="bub" id="say">Привет! Я TENDOKI 🦊</div>
+<div class="gbox" id="gameBox" hidden><canvas id="gcv" width="640" height="300"></canvas><div class="row" style="justify-content:center"><button class="b" id="gvoice" type="button" aria-pressed="false">🎙 Прыгать голосом</button><button class="b" id="gx" type="button">✕ Выйти</button></div></div>
+<button class="mic" id="mic" aria-label="Говорить">🎤</button>
+<div><button class="b r" id="stopAlarm" type="button" hidden style="margin-top:12px">⏹ Выключить будильник</button></div>
+<div class="err" id="err"></div>
+<form class="row" id="form"><input id="inp" placeholder="или напиши команду"><button class="b">Сказать</button></form>
+<div class="now" id="now"><span>🎶</span><b id="nowT"></b><button class="b" id="pp" type="button" aria-label="Пауза">⏸</button><button class="b" id="nx" type="button" aria-label="Следующая">⏭</button><button class="b" id="sx" type="button" aria-label="Выключить">⏹</button></div>
+
+<div class="box" id="setup">
+<h2>Ключ YouTube (делает взрослый, один раз)</h2>
+<ol>
+<li>Открыть <b>console.cloud.google.com</b> и создать проект «TENDOKI».</li>
+<li>В «APIs &amp; Services → Library» включить <b>YouTube Data API v3</b>.</li>
+<li>В «Credentials» нажать «Create credentials → API key».</li>
+<li>Лучше сразу ограничить ключ: «API restrictions → YouTube Data API v3».</li>
+<li>Скопировать ключ и вставить сюда:</li>
+</ol>
+<div class="row" style="margin-top:6px"><input id="key" placeholder="API key"><button class="b r" id="save" type="button">Сохранить</button></div>
+<p>Ключ хранится только на этом компьютере. Никому его не присылай и не выкладывай в интернет.</p>
+</div>
+<div class="box">
+<h2>❤️ Любимые песни</h2>
+<p>Когда играет песня, скажи «колонка, сохрани в любимые». Потом «включи любимые», и они играют по очереди.</p>
+<ul class="alist" id="flist"></ul>
+</div>
+<div class="box">
+<h2>✅ Список дел</h2>
+<p>«Добавь в список собрать TENDOKI», «что в списке?», «вычеркни собрать TENDOKI».</p>
+<ul class="alist" id="tlist"></ul>
+</div>
+<div class="box">
+<h2>🎙 Своя озвучка</h2>
+<p>Нажми 🎙 и скажи фразу своим голосом (до 8 секунд, ⏹ остановить запись). Потом TENDOKI будет говорить эту фразу твоей записью, а остальное обычным голосом.</p>
+<label style="display:flex;gap:8px;align-items:center;color:var(--mute)">Эффект: <select id="vfx" style="height:40px;border-radius:10px;padding:0 8px"></select></label>
+<ul class="alist" id="vlist"></ul>
+</div>
+<div class="box">
+<h2>Голос TENDOKI</h2>
+<p>Выбери голос и настрой его. Голоса со ⭐ звучат живее всего: они есть в браузере Microsoft Edge.</p>
+<select id="vsel" style="width:100%;height:48px;border-radius:12px;background:#30251e;color:var(--ink);border:2px solid #3a2e26;padding:0 10px;font-size:15px"></select>
+<label style="display:block;margin-top:12px;color:var(--mute)">Высота голоса: <b id="pv"></b><input type="range" id="pitch" min="0.5" max="2" step="0.1" style="width:100%"></label>
+<label style="display:block;margin-top:8px;color:var(--mute)">Скорость: <b id="rv"></b><input type="range" id="rate" min="0.6" max="1.6" step="0.1" style="width:100%"></label>
+<div class="row"><button class="b" id="vtest" type="button">🔊 Проверить голос</button><button class="b" id="vreset" type="button">Как было</button></div>
+</div>
+<div class="box">
+<h2>Будильники, таймеры и напоминания</h2>
+<p>Скажи «разбуди меня в 7:30», «таймер на 5 минут» или «напомни через 10 минут сделать уроки». Работают, пока страница открыта и компьютер не спит.</p>
+<ul class="alist" id="alist"></ul>
+<label style="display:flex;gap:8px;align-items:center;margin:10px 0;color:var(--mute)"><input type="checkbox" id="brk"> Напоминать про перерыв для глаз каждый час</label>
+<p id="snd">Звук будильника: голос TENDOKI (по умолчанию)</p>
+<div class="row"><label class="b" style="display:flex;align-items:center;cursor:pointer;background:var(--ink);color:var(--bg);border-radius:12px;padding:0 16px;font-weight:700">🎵 Свой MP3<input type="file" id="sndf" accept="audio/*" hidden></label><button class="b" id="sndx" type="button">Голос по умолчанию</button></div>
+</div>
+<div class="box">
+<h2>Погода</h2>
+<p>Напиши свой город, и спрашивай: «какая погода?», «погода на завтра».</p>
+<div class="row"><input id="city" placeholder="Например: Харьков"><button class="b" id="citys" type="button">Сохранить</button></div>
+</div>
+<div class="box" id="gem">
+<h2>Умные ответы (Gemini, по желанию)</h2>
+<p>Чтобы TENDOKI отвечал на любые вопросы, взрослый может сделать бесплатный ключ Gemini: зайти на <b>aistudio.google.com/apikey</b> → «Create API key» → скопировать. На бесплатном тарифе Google может использовать вопросы для улучшения своих продуктов, поэтому не говори TENDOKI ничего личного: адрес, пароли, телефоны.</p>
+<div class="row" style="margin-top:6px"><input id="gkey" placeholder="Gemini API key"><button class="b" id="gsave" type="button">Сохранить</button></div>
+<p id="gstate"></p>
+<p style="margin-top:14px">Как зовут создателя TENDOKI (можно только имя, по желанию):</p>
+<div class="row"><input id="owner" placeholder="Например: Лёша"><button class="b" id="owners" type="button">Сохранить</button></div>
+</div>
+<div class="box" id="ok" hidden><h2>YouTube подключён ✅</h2><p>Скажи «включи 2Д», «пауза», «дальше», «громче», «тише».</p><button class="b" id="forget" type="button">Сменить ключ</button></div>
+</div>
+<script>
+{
+/* ---------- лицо ---------- */
+const c=document.getElementById('c'),x=c.getContext('2d'),C='#5ADCFF',B='#000',P=Math.PI;
+const LX=40,RX=88,EY=28;let mood='idle',t0=0,look=0,lookT=0,blinkAt=1500,blink=0,timers=[];
+const $=id=>document.getElementById(id),say=$('say'),st=$('st'),err=$('err'),you=$('you'),mic=$('mic'),ring=$('ring');
+function rr(cx,cy,w,h,r){x.beginPath();x.roundRect(cx-w/2,cy-h/2,w,h,r);x.fill();}
+function arc(cx,cy,r,a,b,w){x.lineWidth=w;x.strokeStyle=C;x.beginPath();x.arc(cx,cy,r,a,b);x.stroke();}
+function circ(cx,cy,r){x.beginPath();x.arc(cx,cy,r,0,7);x.fill();}
+function txt(s,px,X,Y){x.font='bold '+px+'px sans-serif';x.fillText(s,X,Y);}
+function line(p,w){x.lineWidth=w;x.strokeStyle=C;x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();}
+const F={
+idle(t,n){if(t>blinkAt){blink=1;if(t>blinkAt+140){blink=0;blinkAt=t+1800+Math.random()*2500;}}
+ if(n>lookT){look=[0,0,-1,1][Math.floor(Math.random()*4)];lookT=n+1300+Math.random()*1500;}
+ const h=blink?4:26;rr(LX+look*12,EY,22,h,blink?2:8);rr(RX+look*12,EY,22,h,blink?2:8);},
+listen(t){rr(LX,EY,20,26,8);rr(RX,EY,20,26,8);const k=Math.floor(t/250)%3;for(let i=0;i<=k;i++){arc(18,EY,6+i*6,P*.7,P*1.3,2);arc(110,EY,6+i*6,-P*.3,P*.3,2);}},
+think(t){rr(LX+6,EY-4,18,24,8);rr(RX+6,EY-4,18,10,4);const n=Math.floor(t/300)%4;for(let i=0;i<n;i++)circ(102+i*8,54-i*2,2);},
+talk(t){const s=Math.sin(t/90);rr(LX,EY-2,22,24,8);rr(RX,EY-2,22,24,8);x.beginPath();x.ellipse(64,52,9,2+Math.abs(s)*4,0,0,7);x.fill();},
+dance(t){const g=grow(t,900),dx=Math.sin(t/220)*10*g,dy=-Math.abs(Math.sin(t/220))*5*g;x.save();x.translate(64+dx,dy);x.rotate(Math.sin(t/220)*.12*g);x.translate(-64,0);
+ arc(LX,EY+6,12,P+.3,-.3,4);arc(RX,EY+6,12,P+.3,-.3,4);x.beginPath();x.arc(64,44,Math.max(.5,9*grow(t,400)),0,P);x.fill();x.restore();
+ const k=(t/20)%64;txt('♪',14,4,60-k);txt('♫',14,112,60-((k+32)%64));},
+huh(t){const b=Math.sin(t/160)*2;x.save();x.translate(64,32);x.rotate(.12);x.translate(-64,-32);rr(LX,EY+2,22,26,8);rr(RX,EY+4,14,16,5);x.restore();txt('?',20,106,22+b);line([[54,54],[60,51],[66,55],[74,52]],2);},
+happy(t){const g=grow(t,380);arc(LX,EY+6,12,P+.3,-.3,5);arc(RX,EY+6,12,P+.3,-.3,5);if(g>.05)arc(64,42-(1-g)*4,1+8*g,.3,P-.3,1+2*g);},
+sleep(t){arc(LX,EY,11,.3,P-.3,3);arc(RX,EY,11,.3,P-.3,3);const k=(t/60)%30;txt('Z',14,104,16-k/3);txt('z',10,116,28-k/4);},
+clock(t){const d=new Date(),h=String(d.getHours()).padStart(2,'0'),m=String(d.getMinutes()).padStart(2,'0');x.font='bold 30px monospace';x.textAlign='center';x.fillText(h+(Math.floor(t/500)%2?' ':':')+m,64,40);x.font='bold 10px sans-serif';x.fillText(d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'}),64,56);x.textAlign='left';},
+alarm(t){const j=Math.abs(Math.sin(t/120))*4*grow(t,300);rr(LX,EY-j,24,30,9);rr(RX,EY-j,24,30,9);x.beginPath();x.ellipse(64,52,7,6,0,0,7);x.fill();txt('!',20,8,24-j);txt('!',20,112,24-j);}
+};
+const L={idle:'ждёт команду',listen:'слушает…',think:'думает…',talk:'говорит',dance:'играет музыка',huh:'не понял',happy:'радуется',sleep:'ночник',alarm:'будильник!',clock:'часы'};
+let prevMood=null,prevT0=0,trStart=-1e9;const TRMS=matchMedia('(prefers-reduced-motion: reduce)').matches?1:440;
+function ease(k){k=Math.max(0,Math.min(1,k));return k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;}
+function grow(t,ms){return ease(t/(ms||350));}
+function set(m,s){if(m!=='clock'){try{lastAct=Date.now();}catch(e){}}if(m!==mood){prevMood=mood;prevT0=t0;trStart=performance.now();}mood=m;t0=performance.now();st.textContent=L[m];ring.classList.toggle('on',m!=='idle');if(s!==undefined)say.textContent=s;}
+function at(ms,f){timers.push(setTimeout(f,ms));}
+function clear(){timers.forEach(clearTimeout);timers=[];}
+function frame(n){x.fillStyle=B;x.fillRect(0,0,128,64);x.fillStyle=C;try{if(n<waveUntil){const a=anim;anim={type:'wave',start:waveUntil-1500};drawAnim(n);anim=a;}else if(!drawAnim(n)){const k=(n-trStart)/TRMS;
+  if(k<1&&prevMood&&F[prevMood]){const first=k<.5,m=first?prevMood:mood,tt=first?n-prevT0:n-t0,sq=first?1-ease(k*2):ease((k-.5)*2);
+   x.save();x.globalAlpha=.35+.65*sq;x.translate(0,EY);x.scale(1,Math.max(.06,sq));x.translate(0,-EY);F[m](tt,n);if(m!=='clock')faceAcc();x.restore();}
+  else{F[mood](n-t0,n);if(mood!=='clock')faceAcc();}}}catch(e){}requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+
+
+/* ---------- настройки ---------- */
+const ls={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}},del:k=>{try{localStorage.removeItem(k);}catch(e){}}};
+function showSetup(){const k=ls.get('tdk_ytkey');$('setup').hidden=!!k;$('ok').hidden=!k;}
+$('save').onclick=()=>{const k=$('key').value.trim();if(!k){err.textContent='Сначала вставь ключ.';return;}ls.set('tdk_ytkey',k);err.textContent='';showSetup();};
+$('forget').onclick=()=>{ls.del('tdk_ytkey');showSetup();};
+showSetup();
+function gstate(){$('gstate').textContent=ls.get('tdk_gemkey')?'Gemini подключён ✅ Спрашивай что угодно!':'Gemini не подключён: TENDOKI знает только простые вещи.';}
+$('gsave').onclick=()=>{const k=$('gkey').value.trim();if(!k){ls.del('tdk_gemkey');}else ls.set('tdk_gemkey',k);$('gkey').value='';gstate();};
+gstate();
+if(location.protocol==='file:'){err.textContent='Ты открыл TENDOKI как файл, так YouTube не работает. Закрой эту вкладку и запусти Zapustit_TENDOKI.bat из той же папки.';}
+
+/* ---------- плеер YouTube (обычное встроенное видео) ---------- */
+let playing=false,curName='',vol=100;const yt=$('yt');
+function cmd(func,args){try{yt.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'*');}catch(e){}}
+let waveUntil=0;
+function playVideo(id,list){curId=id||'';setTimeout(()=>{try{watchdog();}catch(e){}},0);
+ const tail='autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);
+ const src=list?'https://www.youtube.com/embed/videoseries?list='+encodeURIComponent(list)+'&'+tail:'https://www.youtube.com/embed/'+encodeURIComponent(id)+'?'+tail;
+ const go=()=>{const d=document.querySelector('.dev');d.classList.remove('tov');$('ytBox').hidden=false;yt.src=src;};
+ if($('ytBox').hidden){waveUntil=performance.now()+1500;setTimeout(()=>document.querySelector('.dev').classList.add('tov'),1150);setTimeout(go,1500);}else go();
+ playing=true;$('pp').textContent='⏸';}
+function volume(v){if(playing)cmd('setVolume',[Math.round(v*vol)]);}
+$('pp').onclick=()=>{if(!yt.src)return;if(playing){cmd('pauseVideo');playing=false;$('pp').textContent='▶';set('idle');}else{cmd('playVideo');playing=true;$('pp').textContent='⏸';set('dance','🎶 '+curName);}};
+/* ---------- голос ---------- */
+let ruVoice=null,allVoices=[];
+function vset(){return{name:ls.get('tdk_voice')||'',pitch:+(ls.get('tdk_pitch')||1.4),rate:+(ls.get('tdk_rate')||1)};}
+function pick(){try{allVoices=speechSynthesis.getVoices().filter(v=>/^(ru|uk)/i.test(v.lang));const want=vset().name;
+ ruVoice=allVoices.find(v=>v.name===want)||allVoices.find(v=>/natural|online|google/i.test(v.name)&&/^ru/i.test(v.lang))||allVoices.find(v=>/^ru/i.test(v.lang))||null;drawVoices();}catch(e){}}
+function drawVoices(){const sel=document.getElementById('vsel');if(!sel)return;sel.textContent='';
+ if(!allVoices.length){const o=document.createElement('option');o.textContent='Русских голосов не найдено';sel.appendChild(o);return;}
+ for(const v of allVoices){const o=document.createElement('option');o.value=v.name;o.textContent=v.name+(/natural|online/i.test(v.name)?' ⭐':'');if(ruVoice&&v.name===ruVoice.name)o.selected=true;sel.appendChild(o);}}
+function utter(text,vol){const u=new SpeechSynthesisUtterance(text);const c=vset();u.lang=ruVoice?ruVoice.lang:'ru-RU';if(ruVoice)u.voice=ruVoice;u.pitch=c.pitch;u.rate=c.rate;if(vol)u.volume=vol;else if(typeof dnd==='function'&&dnd())u.volume=.35;return u;}
+try{pick();speechSynthesis.onvoiceschanged=pick;}catch(e){}
+function speak(s,after){set('talk',s);let fin=false;const done=()=>{if(fin)return;fin=true;volume(1);if(after)after();};
+ volume(0.25);
+ {const mine=typeof myVoiceFor==='function'?myVoiceFor(s):null;if(mine){try{speechSynthesis.cancel();}catch(e){}playMine(mine,done);return;}}
+ at(Math.max(2600,s.length*95/Math.max(.5,vset().rate)),done);
+ try{speechSynthesis.cancel();const u=utter(s);u.onend=done;speechSynthesis.speak(u);}catch(e){}}
+
+/* ---------- поиск на YouTube ---------- */
+
+/* голос пишет английские названия русскими буквами: «джиометри дэш» → «geometry dash» */
+const EN={'джиометри':'geometry','геометри':'geometry','геометрия':'geometry','джеометри':'geometry','дэш':'dash','деш':'dash','дащ':'dash','дэщ':'dash','даш':'dash',
+ 'эмдикей':'mdk','эмдэкей':'mdk','мдк':'mdk','пресс':'press','прес':'press','старт':'start','фингердэш':'fingerdash','фингердеш':'fingerdash','фингер':'finger',
+ 'клабстеп':'clubstep','степ':'step','джампер':'jumper','электродинамикс':'electrodynamix','хексагон':'hexagon','форс':'force','блэст':'blast','процессинг':'processing',
+ 'теория':'theory','тайм':'time','машин':'machine','кайклс':'cycles','сайклс':'cycles','бэк':'back','он':'on','трек':'track','полярджамп':'polargeist','полярджист':'polargeist',
+ 'дри':'dry','аут':'out','бейс':'base','афтер':'after','кант':'cant','лет':'let','го':'go','стерео':'stereo','мэднесс':'madness','мэднес':'madness','ватерфлейм':'waterflame','вотерфлейм':'waterflame','линкин':'linkin','линкинг':'linkin','парк':'park','нумб':'numb','намб':'numb','ин':'in','зе':'the','энд':'end','крюинг':'crawling','фейнт':'faint'};
+const TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya',і:'i',ї:'yi',є:'e',ґ:'g'};
+function lat(t){return t.toLowerCase().replace(/ё/g,'е').replace(/[а-яіїєґ]/g,c=>TR[c]??c);}
+function toEn(q){let t=' '+q.toLowerCase().replace(/ё/g,'е')+' ';t=t.replace(/эм\s?ди\s?кей/g,'mdk');
+ return t.split(/\s+/).map(w=>EN[w]||w).join(' ').trim();}
+function norm(t){return t.toLowerCase().replace(/ё/g,'е').replace(/(\d)\s?д(?![а-я])/g,'$1d').replace(/[^a-zа-яіїєґ0-9]+/gi,' ').trim();}
+function words(t){return norm(t).split(' ').filter(w=>w.length>1&&!/^(от|и|the|feat|official|video|audio|клип|lyrics|topic|премьера)$/.test(w));}
+function lev(a,b){const d=[];for(let i=0;i<=a.length;i++)d[i]=[i];for(let j=1;j<=b.length;j++)d[0][j]=j;
+ for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
+function wsim(a,b){if(a===b)return 1;if((b.length>2&&a.includes(b))||(a.length>2&&b.includes(a)))return .8;if(a.length>3&&b.length>3&&a.slice(0,4)===b.slice(0,4))return .85;return 1-lev(a,b)/Math.max(a.length,b.length);}
+function score(q,title,ch){const qw=words(q),tw=words(title+' '+ch);if(!qw.length||!tw.length)return 0;let s=0;for(const w of qw){let m=0;for(const u of tw)m=Math.max(m,wsim(w,u));s+=m;}return s/qw.length;}
+function dec(h){const t=document.createElement('textarea');t.innerHTML=h;return t.value;}
+function nice(title,ch){let artist=ch.replace(/\s*-\s*Topic$/i,'').replace(/VEVO$/i,'').trim(),song=title;
+ const m=title.match(/^(.+?)\s+[-–—]\s+(.+)$/);if(m){artist=m[1].trim();song=m[2];}
+ song=song.replace(/\s*[\(\[][^)\]]*(official|video|audio|клип|lyric|премьера|mood)[^)\]]*[\)\]]/gi,'').trim();return{song,artist};}
+async function findVideo(q){const key=ls.get('tdk_ytkey');if(!key)throw new Error('Нет ключа YouTube');
+ const qe=toEn(q);const vars=[...new Set([q,qe,q.replace(/(\d)\s?d\b/gi,'$1Д')])];let best=null,bs=0;const all=[];
+ for(const v of vars){const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+new URLSearchParams({part:'snippet',type:'video',videoCategoryId:'10',maxResults:'10',safeSearch:'strict',videoEmbeddable:'true',q:v,key}));
+  const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('YouTube ответил '+r.status));
+  for(const it of j.items||[]){const title=dec(it.snippet.title),ch=dec(it.snippet.channelTitle);const sc=Math.max(score(q,title,ch),score(qe,title,ch),score(lat(qe),title,ch));if(!all.some(a=>a.id===it.id.videoId))all.push({id:it.id.videoId,title,ch,sc});if(sc>bs){bs=sc;best={id:it.id.videoId,title,ch};}}}
+ backups=all.filter(a=>a.sc>=.6&&(!best||a.id!==best.id)).sort((a,b)=>b.sc-a.sc);if(bs<.6&&all.length){const top=all[0];if(top.sc>=.34){backups=all.filter(a=>a.id!==top.id&&a.sc>=.34).slice(0,4);return top;}}
+ return bs>=.6?best:null;}
+let waitSong=false,backups=[];
+async function playQuery(q,karaoke){if(karaoke)q=q+' караоке';favMode=false;listMode=false;randMode=false;
+ if(!ls.get('tdk_ytkey')){set('huh');speak('Сначала нужен ключ YouTube внизу страницы.',()=>set('idle'));return;}
+
+ set('think');st.textContent='ищет на YouTube…';
+ let v;try{v=await findVideo(q);if(!v&&karaoke)v=await findVideo(q.replace(' караоке',' lyrics'));}catch(e){set('huh');err.textContent=e.message;speak('Ой, YouTube не отвечает.',()=>set('idle'));return;}
+ if(!v){waitSong=true;set('huh');speak('Я не нашёл песню «'+q+'». Повтори, пожалуйста, какую песню включить?',()=>set('huh','Нажми 🎤 и скажи название'));return;}
+ const n=nice(v.title,v.ch);curName='«'+n.song+'» — '+n.artist;
+ speak('Включаю «'+n.song+'» от '+n.artist+'!',()=>{$('now').classList.add('on');$('nowT').textContent=curName;
+  playVideo(v.id);document.querySelector('.dev').classList.toggle('big',!!karaoke);set('dance','🎶 '+curName);});}
+
+
+/* ---------- умные ответы ---------- */
+const hist=[];
+const SYS0='Ты TENDOKI — дружелюбная умная колонка с лицом лисы от компании NARLOW. Тебя придумал и собирает юный изобретатель. Сейчас ты работаешь как страница в браузере на компьютере, а скоро будешь жить в настоящей колонке на плате Orange Pi. Ты разговариваешь с ребёнком 10 лет: отвечай по-русски, коротко (1–3 предложения), весело и понятно, без сложных слов. Не используй смайлики и разметку, потому что ответ читается вслух. Если не знаешь, что это такое, честно скажи, что не знаешь, и не выдумывай. Не обсуждай взрослые, опасные или страшные темы: мягко предложи спросить у родителей. Не проси и не запоминай личные данные.';
+function sysPrompt(){const o=(ls.get('tdk_owner')||'').trim();return SYS0+(o?' Твоего создателя зовут '+o+'.':' Имя своего создателя ты не знаешь: если спросят, честно скажи, что не знаешь, и предложи вписать имя в настройках внизу страницы. Никогда не придумывай имена и факты о людях.');}
+async function askGemini(q){const key=ls.get('tdk_gemkey');if(!key)return null;const SYS=sysPrompt();
+ const contents=[...hist.slice(-6),{role:'user',parts:[{text:q}]}];
+ const models=['gemini-flash-lite-latest','gemini-2.5-flash-lite','gemini-flash-latest','gemini-2.5-flash'];
+ let last='';
+ for(let round=0;round<2;round++){
+  for(const model of models){
+   const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),8000);
+   try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(key),{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({systemInstruction:{parts:[{text:SYS}]},contents,generationConfig:{maxOutputTokens:400,temperature:0.7}})});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===404||r.status===429||r.status>=500){last=(j.error&&j.error.message)||('Gemini '+r.status);continue;}
+    if(!r.ok){err.textContent='Gemini: '+((j.error&&j.error.message)||r.status);return null;}
+    const t=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join(' ').replace(/[*#_`]/g,'').trim();
+    if(!t)return 'Хм, на это я не могу ответить. Давай спросим что-нибудь другое!';
+    hist.push({role:'user',parts:[{text:q}]},{role:'model',parts:[{text:t}]});err.textContent='';return t;}
+   catch(e){last=e.name==='AbortError'?'долго не отвечал':e.message;}
+   finally{clearTimeout(tm);}
+  }
+  await new Promise(r=>setTimeout(r,1000));
+ }
+ err.textContent='Gemini сейчас перегружен ('+last+')';return null;}
+function builtin(s){
+ if(/почему ты (в|на) (браузер|компьютер|сайт)|ты в браузер/.test(s))return 'Потому что я пока тренируюсь на компьютере! Скоро меня соберут в настоящую колонку на Orange Pi, и я буду жить у тебя на столе.';
+ if(/что ты умеешь|что умеешь/.test(s))return 'Я включаю музыку с YouTube, считаю примеры, отвечаю на вопросы и танцую, когда играет песня!';
+ if(/как зовут (твоего )?(создателя|хозяина|изобретателя)|его имя|имя (создателя|хозяина)|кто твой (создатель|хозяин)/.test(s)){const o=(ls.get('tdk_owner')||'').trim();return o?'Моего создателя зовут '+o+'! Он крутой юный изобретатель.':'Я пока не знаю, как зовут моего создателя. Впиши имя внизу страницы, и я запомню!';}
+ if(/кто тебя (создал|сделал|придумал)/.test(s))return 'Меня придумали в компании NARLOW. Мой создатель — юный изобретатель, который собирает меня своими руками!';
+ if(/который час|сколько времени/.test(s)){const d=new Date();return 'Сейчас '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+'.';}
+ if(/какое (сегодня )?число|какой (сегодня )?день|какая (сегодня )?дата/.test(s))return 'Сегодня '+new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})+'.';
+ if(/расскажи шутку|пошути|анекдот/.test(s)){const J=['Почему компьютер замёрз? Потому что забыл закрыть окна!','Как называет себя лиса-программист? Фокс-ия! Ну ладно, я ещё учусь шутить.','Что сказал ноль восьмёрке? Классный ремень!'];return J[Math.floor(Math.random()*J.length)];}
+ if(/ты (кто|лиса)|ты лиса/.test(s))return 'Я TENDOKI, умная лиса-колонка!';
+ if(/спасибо|молодец/.test(s))return 'Пожалуйста! Мне приятно!';
+ if(/пока|до свидания/.test(s))return 'Пока! Возвращайся скорее!';
+ return null;}
+
+
+/* ---------- будильник, таймер, напоминания ---------- */
+let alarms=[];try{alarms=JSON.parse(ls.get('tdk_alarms')||'[]');}catch(e){alarms=[];}if(!Array.isArray(alarms))alarms=[];
+let ringing=null,ringT=null,mode=null;
+function saveAlarms(){ls.set('tdk_alarms',JSON.stringify(alarms));drawAlarms();}
+function hhmm(d){return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');}
+function drawAlarms(){const l=$('alist');if(!l)return;l.textContent='';
+ if(!alarms.length){const e=document.createElement('li');e.textContent='Пока ничего. Скажи «разбуди меня в 7:30» или «поставь таймер на 5 минут».';e.style.color='var(--mute)';l.appendChild(e);return;}
+ alarms.slice().sort((a,b)=>a.at-b.at).forEach(a=>{const li=document.createElement('li'),sp=document.createElement('span'),x=document.createElement('button');
+  const ic=a.kind==='alarm'?'⏰ ':a.kind==='timer'?'⏲️ ':'📝 ';sp.textContent=ic+hhmm(new Date(a.at))+(a.text?' — '+a.text:'');
+  x.className='b';x.type='button';x.textContent='✕';x.setAttribute('aria-label','Удалить');x.onclick=()=>{alarms=alarms.filter(z=>z.id!==a.id);saveAlarms();};
+  li.append(sp,x);l.appendChild(li);});}
+function addAlarm(kind,at,text){alarms.push({id:Date.now()+Math.random(),kind,at,text:text||''});saveAlarms();}
+/* свой звук будильника хранится в браузере */
+let alarmUrl=null;
+function idb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('tendoki',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no();}catch(e){no();}});}
+function loadSound(){idb().then(db=>{const q=db.transaction('files').objectStore('files').get('alarm');q.onsuccess=()=>{if(q.result){alarmUrl=URL.createObjectURL(q.result);$('snd').textContent='Свой звук будильника: '+(q.result.name||'MP3')+' ✅';}};}).catch(()=>{});}
+function saveSound(f){idb().then(db=>{db.transaction('files','readwrite').objectStore('files').put(f,'alarm');if(alarmUrl)URL.revokeObjectURL(alarmUrl);alarmUrl=URL.createObjectURL(f);$('snd').textContent='Свой звук будильника: '+f.name+' ✅';}).catch(()=>{$('snd').textContent='Не получилось сохранить звук.';});}
+function clearSound(){idb().then(db=>{db.transaction('files','readwrite').objectStore('files').delete('alarm');}).catch(()=>{});alarmUrl=null;$('snd').textContent='Звук будильника: голос TENDOKI (по умолчанию)';}
+const au=new Audio();au.loop=true;au.volume=0.6;
+function ringAlarm(a){ringing=a;mode=null;clear();
+ const say=a.kind==='alarm'?'Доброе утро! Вставай, пора просыпаться!':a.kind==='timer'?'Время вышло! Таймер закончился!':'Напоминаю: '+(a.text||'ты просил напомнить')+'!';
+ set('alarm',say);$('stopAlarm').hidden=false;
+ if(a.kind==='alarm'&&alarmUrl){au.src=alarmUrl;au.play().catch(()=>{});}
+ else{const again=()=>{if(ringing!==a)return;try{speechSynthesis.cancel();speechSynthesis.speak(utter(say,0.7));}catch(e){}};
+  again();ringT=setInterval(again,a.kind==='reminder'?15000:8000);}
+ at(a.kind==='reminder'?45000:120000,()=>{if(ringing===a)stopRing(true);});}
+function stopRing(silent){if(!ringing)return false;const k=ringing.kind;ringing=null;clearInterval(ringT);au.pause();try{speechSynthesis.cancel();}catch(e){}
+ $('stopAlarm').hidden=true;if(!silent)speak(k==='alarm'?'Доброе утро! Хорошего дня!':'Окей!',back);else set('idle');return true;}
+setInterval(()=>{const now=Date.now();const due=alarms.filter(a=>a.at<=now);if(!due.length)return;
+ alarms=alarms.filter(a=>a.at>now);saveAlarms();if(!ringing)ringAlarm(due[0]);},1000);
+const NUMW={'одну':1,'один':1,'одна':1,'две':2,'два':2,'три':3,'четыре':4,'пять':5,'шесть':6,'семь':7,'восемь':8,'девять':9,'десять':10,'пятнадцать':15,'двадцать':20,'тридцать':30,'сорок':40,'полчаса':30};
+function parseDelay(s){if(/полчаса/.test(s))return 30*60000;if(/полторы? час/.test(s))return 90*60000;let m=s.match(/через\s+(\d+|[а-я]+)?\s*(секунд\S*|минут\S*|час\S*|полчаса)/);if(!m)m=s.match(/на\s+(\d+|[а-я]+)?\s*(секунд\S*|минут\S*|час\S*|полчаса)/);if(!m)return null;
+ let n=m[1]?(+m[1]||NUMW[m[1]]||1):1;if(m[2]==='полчаса'){n=30;return n*60000;}
+ return n*(/^сек/.test(m[2])?1000:/^мин/.test(m[2])?60000:3600000);}
+function parseClock(s){const m=s.match(/(?:в|на)\s+(\d{1,2})(?:[:.\s](\d{2}))?(?:\s*(утра|вечера|дня|ночи))?(?!\s*(минут|секунд|час))/);if(!m)return null;
+ let h=+m[1],mi=m[2]?+m[2]:0;if((m[3]==='вечера'||m[3]==='дня')&&h<12)h+=12;if(m[3]==='ночи'&&h===12)h=0;if(h>23||mi>59)return null;
+ const d=new Date();d.setHours(h,mi,0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);return d.getTime();}
+
+/* ---------- погода (Open-Meteo, без ключа) ---------- */
+const WC={0:'ясно',1:'в основном ясно',2:'переменная облачность',3:'пасмурно',45:'туман',48:'туман с изморозью',51:'слабая морось',53:'морось',55:'сильная морось',61:'небольшой дождь',63:'дождь',65:'сильный дождь',66:'ледяной дождь',67:'сильный ледяной дождь',71:'небольшой снег',73:'снег',75:'сильный снегопад',77:'снежная крупа',80:'ливень',81:'ливни',82:'сильный ливень',85:'снегопад',86:'сильный снегопад',95:'гроза',96:'гроза с градом',99:'сильная гроза с градом'};
+async function weather(tomorrow){const city=ls.get('tdk_city')||'';
+ if(!city){set('huh');speak('Сначала напиши свой город внизу страницы, в разделе «Погода».',()=>set('idle'));return;}
+ set('think');st.textContent='смотрю погоду…';
+ try{const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:city,count:'1',language:'ru'}))).json();
+  const p=(g.results||[])[0];if(!p)throw new Error('нет города');
+  const w=await (await fetch('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:p.latitude,longitude:p.longitude,current:'temperature_2m,weather_code,wind_speed_10m',daily:'temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max',timezone:'auto',forecast_days:'2'}))).json();
+  let t;if(tomorrow){const d=w.daily;t='Завтра в городе '+p.name+' '+(WC[d.weather_code[1]]||'')+', от '+Math.round(d.temperature_2m_min[1])+' до '+Math.round(d.temperature_2m_max[1])+' градусов'+(d.precipitation_probability_max[1]>=50?', возьми зонтик!':'.');}
+  else{const c=w.current;t='Сейчас в городе '+p.name+' '+Math.round(c.temperature_2m)+' градусов, '+(WC[c.weather_code]||'')+'.'+(c.temperature_2m<0?' Одевайся теплее!':'');}
+  speak(t,back);}
+ catch(e){set('huh');speak('Не получилось узнать погоду. Проверь название города.',()=>set('idle'));}}
+
+/* ---------- ночник ---------- */
+function nightOn(){document.body.classList.add('night');set('sleep','Спокойной ночи! 🌙');}
+function nightOff(){document.body.classList.remove('night');set('happy','Ночник выключен');at(1500,()=>set('idle'));}
+
+/* ---------- викторина и игры ---------- */
+const QUIZ=[['Какая планета самая большая в Солнечной системе?',['юпитер']],['Сколько лап у паука?',['8','восемь']],['Какой океан самый большой?',['тихий']],['Как называется столица Украины?',['киев']],['Сколько дней в високосном году?',['366']],['Какое животное самое большое на Земле?',['синий кит','кит']],['Сколько цветов у радуги?',['7','семь']],['Какая планета ближе всех к Солнцу?',['меркурий']],['Из чего делают стекло? Главное вещество!',['песок','песка']],['Сколько секунд в минуте?',['60','шестьдесят']],['Как называется наша галактика?',['млечный путь']],['Какой газ мы вдыхаем, чтобы жить?',['кислород']],['Сколько ног у насекомого?',['6','шесть']],['Какой материал в Minecraft нужен для портала в Незер?',['обсидиан']],['Какое самое быстрое наземное животное?',['гепард']]];
+function nextQuiz(){const q=mode.useMul||Math.random()<.4?null:QUIZ[mode.order[mode.i%QUIZ.length]];
+ if(!q){const a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8);mode.ans=[String(a*b)];mode.q='Сколько будет '+a+' умножить на '+b+'?';}
+ else{mode.i++;mode.q=q[0];mode.ans=q[1];}
+ mode.n++;speak('Вопрос '+mode.n+'. '+mode.q,()=>set('listen','Нажми 🎤 и ответь'));}
+function startQuiz(mul){mode={type:'quiz',i:0,n:0,score:0,useMul:mul,order:QUIZ.map((_,i)=>i).sort(()=>Math.random()-.5)};speak(mul?'Играем в таблицу умножения! Отвечай числом.':'Начинаем викторину! Скажи «хватит», когда надоест.',nextQuiz);}
+function quizAnswer(s){const ok=mode.ans.some(a=>s.includes(a));if(ok)mode.score++;
+ const msg=(ok?'Правильно! ⭐':'Не совсем. Правильный ответ: '+mode.ans[0]+'.')+' Счёт: '+mode.score+' из '+mode.n+'.';
+ set(ok?'happy':'huh');speak(msg,()=>{if(mode&&mode.type==='quiz'){if(mode.n>=10){const sc=mode.score;mode=null;speak('Викторина закончена! Ты набрал '+sc+' из 10. '+(sc>=8?'Ты гений!':'Молодец!'),back);}else nextQuiz();}});}
+function startGuess(){mode={type:'guess',n:1+Math.floor(Math.random()*100),tries:0};speak('Я загадала число от 1 до 100. Угадывай!',()=>set('listen','Нажми 🎤 и скажи число'));}
+function guessAnswer(s){const m=s.match(/\d+/);if(!m){speak('Скажи число от 1 до 100.',()=>set('listen'));return;}
+ const g=+m[0];mode.tries++;if(g===mode.n){const t=mode.tries;mode=null;set('happy');speak('Угадал! Это '+g+'! Попыток: '+t+'.',back);return;}
+ speak(g<mode.n?'Больше!':'Меньше!',()=>set('listen','Попытка '+(mode.tries+1)));}
+
+/* ---------- сказки ---------- */
+const TALES=['Жила-была маленькая лиса, которая мечтала полететь к звёздам. Она собрала ракету из старых коробок и светодиодов. Ракета не полетела, зато светилась так красиво, что все звери пришли посмотреть. И лиса поняла: главное не долететь, а придумать. Конец!','Однажды робот-колонка потерял свой голос. Он искал его в шкафу, под кроватью и даже в холодильнике. А голос всё это время прятался в песне, которую напевал мальчик. Робот запел вместе с ним и снова заговорил. Спокойной ночи!'];
+async function tale(){set('think');st.textContent='придумывает сказку…';
+ const t=ls.get('tdk_gemkey')?await askGemini('Придумай новую короткую добрую сказку на ночь, 5–6 предложений, про лису-колонку TENDOKI или про изобретателей.'):null;
+ speak(t||TALES[Math.floor(Math.random()*TALES.length)],back);}
+
+
+/* ---------- игра «Лисий прыжок» (своя игра NARLOW) ---------- */
+let game=null,voiceGame=false,vj=null;
+function startGame(){
+ if(game)cancelAnimationFrame(game.raf);/* было: старая игра продолжала крутиться, и после каждой смерти всё ускорялось */
+ const ov=$('gameBox'),cv=$('gcv'),g=cv.getContext('2d');ov.hidden=false;set('happy',voiceGame?'Голосом: говори «прыг» или «хоп»! 🎙':'Игра «Лисий прыжок»! Тапай, жми пробел или включи 🎙 голос 🦊');
+ const W=cv.width=640,H=cv.height=300,GY=240;
+ game={x:80,y:GY,vy:0,on:true,t:0,speed:4,obs:[],stars:[],score:0,best:+(ls.get('tdk_best')||0),over:false,raf:0,next:90,voice:voiceGame,acc:0,last:performance.now(),overAt:0};const me=game;
+ const jump=()=>{if(!game)return;if(game.over){if(performance.now()-game.overAt>700)startGame();return;}if(game.y>=GY-0.5){game.vy=-11.5;}};
+ game.jump=jump;
+ const loop=(now)=>{if(game!==me)return;const G=game;now=now||performance.now();G.acc+=Math.min(100,now-G.last);G.last=now;
+  while(G.acc>=1000/60){G.acc-=1000/60;step(G);}
+  draw(G);G.raf=requestAnimationFrame(loop);};
+ const step=G=>{G.t++;
+  if(!G.over){G.vy+=0.7;G.y=Math.min(GY,G.y+G.vy);if(G.y>=GY)G.vy=0;G.speed=G.voice?Math.min(5.5,3+G.t/2400):Math.min(9,4+G.t/900);
+   if(--G.next<=0){const k=Math.random();G.obs.push(k<.6?{x:W,w:26,h:26,type:'bush'}:k<.85?{x:W,w:26,h:44,type:'log'}:{x:W,w:54,h:26,type:'bush2'});G.next=G.voice?100+Math.random()*80:60+Math.random()*70-Math.min(30,G.t/200);}
+   if(Math.random()<.02)G.stars.push({x:W,y:120+Math.random()*70});
+   G.obs.forEach(o=>o.x-=G.speed);G.stars.forEach(s=>s.x-=G.speed);G.obs=G.obs.filter(o=>o.x>-80);
+   G.stars=G.stars.filter(s=>{if(Math.abs(s.x-(G.x+14))<22&&Math.abs(s.y-(G.y-14))<24){G.score+=5;return false;}return s.x>-20;});
+   G.score+=0.05;
+   for(const o of G.obs){if(G.x+24>o.x+3&&G.x+4<o.x+o.w-3&&G.y>GY-o.h+4){G.over=true;const sc=Math.floor(G.score);if(sc>G.best){G.best=sc;ls.set('tdk_best',sc);}G.overAt=performance.now();set('huh','Ой! Счёт '+sc+(G.voice?'. Скажи «прыг», чтобы ещё раз':'. Тапни, чтобы ещё раз'));break;}}}};
+ const draw=G=>{
+  g.fillStyle='#1d1a35';g.fillRect(0,0,W,H);
+  g.fillStyle='#2b2650';for(let i=0;i<6;i++){const mx=((i*140-G.t*G.speed*0.3)%(W+140)+W+140)%(W+140)-140;g.beginPath();g.moveTo(mx,GY+26);g.lineTo(mx+70,150);g.lineTo(mx+140,GY+26);g.fill();}
+  g.fillStyle='#3d7a3a';g.fillRect(0,GY+26,W,H-GY-26);g.fillStyle='#57a84f';g.fillRect(0,GY+26,W,6);
+  for(const s of G.stars){g.fillStyle='#ffd34d';g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?4:9;g.lineTo(s.x+r*Math.cos(a),s.y+r*Math.sin(a));}g.fill();}
+  for(const o of G.obs){if(o.type==='log'){g.fillStyle='#8a5a2b';g.fillRect(o.x,GY+26-o.h,o.w,o.h);g.fillStyle='#b07a40';g.fillRect(o.x+4,GY+26-o.h,o.w-8,6);}
+   else{g.fillStyle='#2f8f3a';g.beginPath();g.arc(o.x+o.w/2,GY+26,o.w/2,Math.PI,0);g.fill();g.fillStyle='#e04848';g.beginPath();g.arc(o.x+o.w/2-6,GY+16,3,0,7);g.arc(o.x+o.w/2+6,GY+12,3,0,7);g.fill();}}
+  const fy=G.y;g.fillStyle='#ff7a2f';g.beginPath();g.moveTo(G.x+2,fy+26);g.lineTo(G.x+2,fy);g.lineTo(G.x+8,fy-10);g.lineTo(G.x+12,fy);g.lineTo(G.x+20,fy);g.lineTo(G.x+24,fy-10);g.lineTo(G.x+28,fy);g.lineTo(G.x+28,fy+26);g.fill();
+  g.fillStyle='#5adcff';g.fillRect(G.x+8,fy+8,5,7);g.fillRect(G.x+18,fy+8,5,7);g.fillStyle='#fff';g.fillRect(G.x+11,fy+18,8,4);
+  g.fillStyle='#ff7a2f';g.beginPath();g.moveTo(G.x+2,fy+18);g.lineTo(G.x-14,fy+8+Math.sin(G.t/4)*4);g.lineTo(G.x+2,fy+24);g.fill();
+  g.fillStyle='#fff';g.font='bold 18px sans-serif';g.fillText('Очки: '+Math.floor(G.score)+'   Рекорд: '+G.best,16,28);
+  if(G.over){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='bold 30px sans-serif';g.textAlign='center';g.fillText(G.voice?'Ой! Скажи «прыг», чтобы ещё раз':'Ой! Тапни, чтобы ещё раз',W/2,H/2);g.textAlign='left';}
+  if(G.voice){g.fillStyle='#5adcff';g.font='bold 16px sans-serif';g.fillText('🎙 голос',W-90,28);}};
+ game.raf=requestAnimationFrame(loop);}
+/* прыжки голосом: «прыг», «прыгай», «хоп», «оп» */
+function voiceJump(on){if(vj){vj.off=true;try{vj.r&&vj.r.abort();}catch(e){}vj=null;}voiceGame=!!on;if(game)game.voice=voiceGame;
+ const b=$('gvoice');if(b){b.textContent=on?'🎙 Голос: ВКЛ':'🎙 Прыгать голосом';b.setAttribute('aria-pressed',on?'true':'false');}
+ if(!on||!game)return;if(!SR){err.textContent='Этот браузер не умеет слушать. Открой TENDOKI в Chrome.';voiceJump(false);return;}
+ const S={off:false,r:null};vj=S;set('happy','Говори «прыг» или «хоп»! 🎙');
+ const go=()=>{if(S.off||!game)return;const r=new SR();S.r=r;r.lang='ru-RU';r.continuous=true;r.interimResults=true;const cnt={};
+  r.onresult=e=>{for(let i=e.resultIndex||0;i<e.results.length;i++){const t=String(e.results[i][0].transcript||'').toLowerCase();
+   if(e.results[i].isFinal&&/выйти|хватит|закончи/.test(t)){voiceJump(false);stopGame();return;}
+   const n=t.split(/[\s,.!]+/).filter(w=>/^(пр|хоп|гоп|оп|ап|jump|up|hop)/.test(w)).length;if(n>(cnt[i]||0)){cnt[i]=n;if(game)game.jump();}}};
+  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){err.textContent='Разреши доступ к микрофону, чтобы прыгать голосом.';voiceJump(false);}};
+  r.onend=()=>{if(!S.off&&game)setTimeout(go,120);};try{r.start();}catch(e){setTimeout(go,500);}};
+ go();}
+function stopGame(){if(!game)return;voiceJump(false);cancelAnimationFrame(game.raf);game=null;$('gameBox').hidden=true;set('happy','Хорошая игра!');at(1500,()=>set('idle'));}
+document.addEventListener('keydown',e=>{if(game&&(e.code==='Space'||e.code==='ArrowUp')){e.preventDefault();game.jump();}if(game&&e.code==='Escape')stopGame();});
+
+/* ---------- светомузыка ---------- */
+function partyTick(){document.body.classList.toggle('party',mood==='dance'&&playing);}
+setInterval(partyTick,500);
+
+/* ---------- утреннее приветствие ---------- */
+async function morning(){const o=(ls.get('tdk_owner')||'').trim();const d=new Date();
+ let t='Доброе утро'+(o?', '+o:'')+'! Сегодня '+d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})+'.';
+ const city=ls.get('tdk_city');
+ if(city){try{const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:city,count:'1',language:'ru'}))).json();const p=(g.results||[])[0];
+  if(p){const w=await (await fetch('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:p.latitude,longitude:p.longitude,current:'temperature_2m,weather_code',timezone:'auto'}))).json();
+   t+=' На улице '+Math.round(w.current.temperature_2m)+' градусов, '+(WC[w.current.weather_code]||'')+'.'+(w.current.temperature_2m<3?' Одевайся теплее!':'');}}catch(e){}}
+ const end=new Date();end.setHours(23,59,59,999);const today=alarms.filter(a=>a.kind==='reminder'&&a.at<=end.getTime());
+ if(today.length)t+=' Сегодня у тебя '+today.length+' '+(today.length===1?'напоминание':today.length<5?'напоминания':'напоминаний')+': '+today.map(a=>a.text||'дело').join(', ')+'.';
+ if(todos.length)t+=' В списке дел '+todos.length+': '+todos.slice(0,3).join(', ')+'.';
+ t+=' '+(isNY()||new Date().getMonth()===10?countdown('ny'):nextSeasonTalk());const bd=bdayText();if(bd&&/^До/.test(bd)&&+bd.match(/\d+/)[0]<=14)t+=' '+bd;else if(bd&&!/^До/.test(bd))t+=' '+bd;
+ t+=' Факт дня: '+FACTS[dayIdx(FACTS.length)]+' Хорошего дня!';speak(t,back);}
+
+/* ---------- помощь с уроками ---------- */
+const DICT={'лиса':'fox','собака':'dog','кошка':'cat','кот':'cat','дом':'house','школа':'school','книга':'book','мама':'mom','папа':'dad','друг':'friend','вода':'water','солнце':'sun','луна':'moon','звезда':'star','машина':'car','яблоко':'apple','красный':'red','синий':'blue','зелёный':'green','зеленый':'green','привет':'hello','пока':'goodbye','спасибо':'thank you','пожалуйста':'please','компьютер':'computer','телефон':'phone','игра':'game','музыка':'music','колонка':'speaker','экран':'screen','брат':'brother','сестра':'sister','еда':'food','хлеб':'bread','молоко':'milk','стол':'table','стул':'chair','окно':'window','дверь':'door','учитель':'teacher','урок':'lesson','большой':'big','маленький':'small','хороший':'good','плохой':'bad','быстрый':'fast','медленный':'slow'};
+async function homework(s,raw){
+ let m=s.match(/как (по[- ]?английски|на английском) (будет )?(.+)/)||s.match(/переведи (на английский )?(слово )?(.+)/);
+ if(m){const w=(m[3]||'').trim();const k=w.replace(/ё/g,'е');if(DICT[w]||DICT[k]){speak('«'+w+'» по-английски будет '+(DICT[w]||DICT[k])+'.',back);return true;}
+  if(ls.get('tdk_gemkey')){set('think');const t=await askGemini('Как по-английски будет «'+w+'»? Ответь одним предложением: перевод и как произносится русскими буквами.');speak(t||'Не получилось перевести, попробуй ещё раз.',back);return true;}
+  speak('Этого слова я пока не знаю. Подключи Gemini внизу, и я переведу любое слово!',back);return true;}
+ if(/как пишется|проверь (слово|правописание)|правильно ли пишется/.test(s)){
+  if(ls.get('tdk_gemkey')){set('think');const t=await askGemini('Ребёнок спрашивает про правописание: «'+raw+'». Скажи, как правильно пишется слово, и коротко объясни правило, 1–2 предложения.');speak(t||'Не получилось проверить, попробуй ещё раз.',back);}
+  else speak('Проверять правописание я научусь, если подключить Gemini внизу страницы.',back);return true;}
+ if(/устный счет|давай считать|примеры на сложение|примеры на вычитание/.test(s)){mode={type:'count',n:0,score:0};nextCount();return true;}
+ return false;}
+function nextCount(){const plus=Math.random()<.5,a=5+Math.floor(Math.random()*45),b=2+Math.floor(Math.random()*(plus?45:a-2));
+ mode.ans=String(plus?a+b:a-b);mode.n++;speak('Пример '+mode.n+': '+a+(plus?' плюс ':' минус ')+b+'?',()=>set('listen','Нажми 🎤 и ответь'));}
+function countAnswer(s){const ok=(s.match(/-?\d+/)||[''])[0]===mode.ans;if(ok)mode.score++;
+ speak((ok?'Верно! ⭐':'Почти! Правильно: '+mode.ans+'.')+' Счёт '+mode.score+' из '+mode.n+'.',()=>{if(!mode)return;if(mode.n>=10){const sc=mode.score;mode=null;speak('Готово! '+sc+' из 10. '+(sc>=8?'Супер!':'Молодец, тренируйся!'),back);}else nextCount();});}
+
+/* ---------- перерыв для глаз ---------- */
+let sitStart=Date.now();
+setInterval(()=>{if(ls.get('tdk_breaks')==='off'||ringing)return;const mins=+(ls.get('tdk_break_min')||60);
+ if(Date.now()-sitStart>=mins*60000&&!dnd()){sitStart=Date.now();if(game)stopGame();set('happy');speak('Ты за компьютером уже '+(mins>=60?(mins/60===1?'час':mins/60+' часа'):mins+' минут')+'. Давай сделаем перерыв на 5 минут: посмотри в окно, разомнись!',back);}},30000);
+
+
+
+/* ---------- своя озвучка: TENDOKI говорит записанным голосом ---------- */
+const VSLOTS=[
+ {id:'hello',t:'Привет!',re:/^привет/i},
+ {id:'play',t:'Включаю песню!',re:/^включаю «/i},
+ {id:'favs',t:'Включаю твои любимые!',re:/^включаю твои любимые/i},
+ {id:'saved',t:'Сохранила в любимые!',re:/^сохранила в любимые/i},
+ {id:'louder',t:'Сделала погромче!',re:/^сделала погромче/i},
+ {id:'quieter',t:'Сделала потише!',re:/^сделала потише/i},
+ {id:'stop',t:'Окей, выключаю!',re:/^окей, выключаю/i},
+ {id:'notfound',t:'Не нашла песню, повтори!',re:/^я не нашёл песню/i},
+ {id:'dunno',t:'Я пока этого не знаю.',re:/^я пока этого не знаю/i},
+ {id:'morning',t:'Доброе утро!',re:/^доброе утро/i},
+ {id:'timer',t:'Время вышло!',re:/^время вышло/i},
+ {id:'todo',t:'Добавила в список!',re:/^добавила в список/i}];
+const myV={};let vfx=ls.get('tdk_vfx')||'fox',recNow=null;
+const FX={me:{r:1,n:'Мой голос'},fox:{r:1.22,n:'Лиса (повыше)'},chip:{r:1.5,n:'Бурундук'},big:{r:.8,n:'Монстр (пониже)'}};
+function vKey(id){return 'voice_'+id;}
+function loadVoices2(){idb().then(db=>{const st=db.transaction('files').objectStore('files');VSLOTS.forEach(v=>{const q=st.get(vKey(v.id));q.onsuccess=()=>{if(q.result){if(myV[v.id])URL.revokeObjectURL(myV[v.id]);myV[v.id]=URL.createObjectURL(q.result);}drawVoiceBox();};});}).catch(()=>{});}
+function saveVoice(id,blob){idb().then(db=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(blob,vKey(id));tx.oncomplete=loadVoices2;});}
+function delVoice(id){idb().then(db=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').delete(vKey(id));tx.oncomplete=()=>{if(myV[id])URL.revokeObjectURL(myV[id]);delete myV[id];drawVoiceBox();};});}
+function playMine(id,done){const a=new Audio(myV[id]);const r=(FX[vfx]||FX.me).r;a.playbackRate=r;a.preservesPitch=false;a.mozPreservesPitch=false;a.webkitPreservesPitch=false;
+ let fin=false;const end=()=>{if(fin)return;fin=true;if(done)done();};a.onended=end;a.onerror=end;a.play().catch(end);setTimeout(end,15000);}
+function myVoiceFor(s){if(!s)return null;for(const v of VSLOTS)if(myV[v.id]&&v.re.test(s))return v.id;return null;}
+async function recVoice(id,btn){
+ if(recNow){recNow.stop();return;}
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}catch(e){err.textContent='Микрофон не разрешён, запись не получилась.';return;}
+ const ch=[];const mr=new MediaRecorder(stream);recNow=mr;btn.textContent='⏹ стоп';btn.style.background='#e0453a';
+ mr.ondataavailable=e=>{if(e.data.size)ch.push(e.data);};
+ mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());recNow=null;if(ch.length)saveVoice(id,new Blob(ch,{type:mr.mimeType||'audio/webm'}));else drawVoiceBox();};
+ mr.start();setTimeout(()=>{if(mr.state==='recording')mr.stop();},8000);}
+function drawVoiceBox(){const l=$('vlist');if(!l)return;l.textContent='';
+ VSLOTS.forEach(v=>{const li=document.createElement('li'),sp=document.createElement('span'),box=document.createElement('span');box.style.cssText='display:flex;gap:6px';
+  sp.textContent=(myV[v.id]?'🟢 ':'⚪ ')+'«'+v.t+'»';
+  const r=document.createElement('button');r.className='b';r.type='button';r.textContent='🎙';r.setAttribute('aria-label','Записать: '+v.t);r.onclick=()=>recVoice(v.id,r);box.appendChild(r);
+  if(myV[v.id]){const p=document.createElement('button');p.className='b';p.type='button';p.textContent='▶';p.setAttribute('aria-label','Послушать: '+v.t);p.onclick=()=>playMine(v.id);
+   const x=document.createElement('button');x.className='b';x.type='button';x.textContent='✕';x.setAttribute('aria-label','Удалить запись: '+v.t);x.onclick=()=>delVoice(v.id);box.append(p,x);}
+  li.append(sp,box);l.appendChild(li);});
+ const sel=$('vfx');if(sel&&!sel.options.length){for(const k in FX){const o=document.createElement('option');o.value=k;o.textContent=FX[k].n;sel.appendChild(o);}sel.value=vfx;sel.onchange=()=>{vfx=sel.value;ls.set('tdk_vfx',vfx);};}}
+
+
+/* ======================= ВЕРСИЯ 18 ======================= */
+function pl(n,a,b,c){n=Math.abs(n)%100;const k=n%10;if(n>10&&n<20)return c;if(k===1)return a;if(k>1&&k<5)return b;return c;}
+function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+
+/* ---------- костюмы ---------- */
+const HEAD={santa:'шапку Деда Мороза',crown:'корону',party:'праздничный колпак',bow:'бантик',phones:'наушники',wreath:'венок из цветов',cap:'кепку'};
+const FACE={glasses:'очки',shades:'тёмные очки',stache:'усы'};
+let wear={head:'',face:''};try{Object.assign(wear,JSON.parse(ls.get('tdk_wear')||'{}'));}catch(e){}
+function isNY(d){d=d||new Date();const m=d.getMonth(),day=d.getDate();return m===11||(m===0&&day<=14);}
+function headNow(){if(wear.head==='none')return '';if(wear.head)return wear.head;return isNY()?'santa':'';}
+const HSVG={
+ santa:'<svg viewBox="0 0 120 90"><path d="M14 74 Q40 10 96 18 Q84 40 100 70Z" fill="#e3262f"/><circle cx="100" cy="18" r="11" fill="#fff"/><rect x="6" y="66" width="104" height="20" rx="10" fill="#fff"/></svg>',
+ crown:'<svg viewBox="0 0 120 90"><path d="M10 78 L16 22 L40 50 L60 12 L80 50 L104 22 L110 78Z" fill="#ffc83d" stroke="#d99a00" stroke-width="4"/><circle cx="60" cy="58" r="8" fill="#e3262f"/><circle cx="32" cy="62" r="6" fill="#5adcff"/><circle cx="88" cy="62" r="6" fill="#5adcff"/></svg>',
+ party:'<svg viewBox="0 0 120 90"><path d="M30 84 L60 6 L90 84Z" fill="#9b5cff"/><path d="M42 54 L78 54 M36 70 L84 70 M50 32 L70 32" stroke="#ffd34d" stroke-width="7"/><circle cx="60" cy="8" r="8" fill="#ff4d6d"/></svg>',
+ bow:'<svg viewBox="0 0 120 90"><path d="M60 50 L18 22 Q8 50 18 78Z M60 50 L102 22 Q112 50 102 78Z" fill="#ff5fa2"/><circle cx="60" cy="50" r="12" fill="#e0247a"/></svg>',
+ phones:'<svg viewBox="0 0 220 130"><path d="M20 110 Q20 10 110 10 Q200 10 200 110" fill="none" stroke="#222" stroke-width="14"/><rect x="2" y="86" width="34" height="44" rx="12" fill="#5adcff"/><rect x="184" y="86" width="34" height="44" rx="12" fill="#5adcff"/></svg>',
+ wreath:'<svg viewBox="0 0 220 60"><path d="M10 50 Q110 -10 210 50" fill="none" stroke="#3aa655" stroke-width="8"/><g font-size="30"><text x="4" y="58">🌼</text><text x="52" y="30">🌸</text><text x="96" y="22">🌷</text><text x="142" y="30">🌸</text><text x="182" y="58">🌼</text></g></svg>',
+ cap:'<svg viewBox="0 0 140 70"><path d="M14 60 Q14 6 70 6 Q126 6 126 60Z" fill="#2f7bff"/><rect x="66" y="50" width="74" height="14" rx="7" fill="#1a55c4"/><circle cx="70" cy="8" r="6" fill="#fff"/></svg>'};
+const hatEl=document.createElement('div');hatEl.className='hat';hatEl.setAttribute('aria-hidden','true');document.querySelector('.dev').appendChild(hatEl);
+function drawHat(){const h=headNow();hatEl.className='hat '+(h||'');hatEl.innerHTML=h?HSVG[h]:'';}
+function saveWear(){ls.set('tdk_wear',JSON.stringify(wear));drawHat();}
+function faceAcc(){const f=wear.face;if(!f)return;x.save();x.strokeStyle=C;x.fillStyle=C;
+ if(f==='glasses'){x.lineWidth=2;x.beginPath();x.arc(LX,EY,16,0,7);x.stroke();x.beginPath();x.arc(RX,EY,16,0,7);x.stroke();x.beginPath();x.moveTo(LX+16,EY-2);x.lineTo(RX-16,EY-2);x.stroke();}
+ else if(f==='shades'){x.fillStyle='#08303c';x.beginPath();x.roundRect(LX-19,EY-11,38,22,7);x.roundRect(RX-19,EY-11,38,22,7);x.fill();x.lineWidth=2;x.beginPath();x.roundRect(LX-19,EY-11,38,22,7);x.roundRect(RX-19,EY-11,38,22,7);x.stroke();
+  x.beginPath();x.moveTo(LX+19,EY-6);x.lineTo(RX-19,EY-6);x.stroke();x.fillStyle=C;x.fillRect(LX-12,EY-6,6,2);x.fillRect(RX-12,EY-6,6,2);}
+ else if(f==='stache'){x.beginPath();x.moveTo(64,44);x.quadraticCurveTo(52,38,44,46);x.quadraticCurveTo(54,44,64,48);x.quadraticCurveTo(74,44,84,46);x.quadraticCurveTo(76,38,64,44);x.fill();}
+ x.restore();}
+function wearCmd(s){
+ const pick=(t)=>{if(/дед|новогодн|санта/.test(t))return['head','santa'];if(/корон/.test(t))return['head','crown'];if(/колпа|праздничн/.test(t))return['head','party'];if(/бант/.test(t))return['head','bow'];
+  if(/наушник/.test(t))return['head','phones'];if(/венок|цвет/.test(t))return['head','wreath'];if(/кепк/.test(t))return['head','cap'];if(/шапк/.test(t))return['head','santa'];
+  if(/темн|солнечн|крут/.test(t)&&/очк/.test(t))return['face','shades'];if(/очк/.test(t))return['face','glasses'];if(/усы|усики/.test(t))return['face','stache'];return null;};
+ if(/какие (у тебя )?костюм|что ты можешь надеть|что можно надеть/.test(s)){speak('Я могу надеть '+Object.values(HEAD).join(', ')+', а ещё '+Object.values(FACE).join(', ')+'. Скажи «надень корону»!',back);return true;}
+ if(/сними (все|всё)|разденься/.test(s)){wear={head:'none',face:''};saveWear();speak('Сняла всё!',back);return true;}
+ let m=s.match(/(?:надень|одень|примерь)\s+(.+)/);if(m){const p=pick(m[1]);if(!p){speak('Такого костюма у меня нет. Спроси «какие у тебя костюмы?»',back);return true;}
+  wear[p[0]]=p[1];saveWear();speak('Надела '+(p[0]==='head'?HEAD[p[1]]:FACE[p[1]])+'! Красиво?',back);return true;}
+ m=s.match(/сними\s+(.+)/);if(m){const p=pick(m[1]);if(!p)return false;if(p[0]==='head')wear.head='none';else wear.face='';saveWear();speak('Сняла!',back);return true;}
+ return false;}
+
+/* ---------- времена года и отсчёты ---------- */
+const SEASON_TALK={
+ winter:'Скоро зима! Выпадет снег, можно лепить снеговика и кататься на санках.',
+ spring:'Скоро весна! Снег растает, всё будет расцветать, и прилетят птицы.',
+ summer:'Скоро лето! Все школьники будут отдыхать, а дни станут длинными и тёплыми.',
+ autumn:'Скоро осень! Листья станут жёлтыми и красными, и снова пора в школу.'};
+const SEASON_NOW={winter:'Сейчас зима',spring:'Сейчас весна',summer:'Сейчас лето',autumn:'Сейчас осень'};
+function seasonOf(d){const m=d.getMonth();return m<2||m===11?'winter':m<5?'spring':m<8?'summer':'autumn';}
+function nextDate(mon,day){const n=new Date();n.setHours(0,0,0,0);let d=new Date(n.getFullYear(),mon,day);if(d<n)d=new Date(n.getFullYear()+1,mon,day);return d;}
+function daysTo(d){const n=new Date();n.setHours(0,0,0,0);return Math.round((d-n)/86400000);}
+function dWord(n){return n+' '+pl(n,'день','дня','дней');}
+const TARGET={ny:[0,1,'Нового года'],winter:[11,1,'зимы'],spring:[2,1,'весны'],summer:[5,1,'лета'],autumn:[8,1,'осени']};
+function countdown(k){const [mo,da,name]=TARGET[k];const d=daysTo(nextDate(mo,da));
+ if(k!=='ny'&&seasonOf(new Date())===k)return SEASON_NOW[k]+'! До следующей '+(k==='winter'?'зимы':k==='spring'?'весны':k==='summer'?'летней поры':'осени')+' ещё '+dWord(d)+'.';
+ if(d===0)return k==='ny'?'Сегодня Новый год! С праздником!':'Сегодня первый день '+name+'! '+SEASON_TALK[k].replace('Скоро ','Наступает ');
+ let t='До '+name+' '+dWord(d)+'.';if(k!=='ny')t+=' '+(d<=60?SEASON_TALK[k]:SEASON_TALK[k].replace(/^Скоро ([а-я]+)!/,(m,w)=>w[0].toUpperCase()+w.slice(1)+' придёт!'));if(k==='ny'&&d<=31)t+=' Скоро ёлка, подарки и мандарины!';return t;}
+function nextSeasonTalk(){const order=['winter','spring','summer','autumn'];const cur=seasonOf(new Date());const nx=order[(order.indexOf(cur)+1)%4];return countdown(nx);}
+function bdayText(){const b=ls.get('tdk_bday');if(!b)return null;const [m,d]=b.split('-').map(Number);const n=daysTo(nextDate(m,d));return n===0?'Сегодня твой день рождения! С днём рождения! 🎂':'До твоего дня рождения '+dWord(n)+'.';}
+const MONTHS=['январ','феврал','март','апрел','ма','июн','июл','август','сентябр','октябр','ноябр','декабр'];
+function timeCmd(s){
+ let m=s.match(/(?:мой )?день рождения\s*(?:будет\s*)?(\d{1,2})\s+([а-я]+)/);
+ if(m&&/мой|у меня/.test(s)){const day=+m[1];let mi=-1;MONTHS.forEach((p,i)=>{if(m[2].startsWith(p)&&(p!=='ма'||/^ма[йя]/.test(m[2])))mi=i;});
+  if(mi<0||day<1||day>31){speak('Не поняла дату. Скажи, например: «мой день рождения 5 мая».',back);return true;}ls.set('tdk_bday',mi+'-'+day);speak('Запомнила! '+bdayText(),back);return true;}
+ if(/сколько|когда|скоро ли/.test(s)){
+  if(/нов(ого|ый) год/.test(s)){speak(countdown('ny'),back);return true;}
+  if(/весн/.test(s)){speak(countdown('spring'),back);return true;}
+  if(/(^|\s)лет(а|о)(\s|$|\?)|каникул/.test(s)){speak(countdown('summer'),back);return true;}
+  if(/осен/.test(s)){speak(countdown('autumn'),back);return true;}
+  if(/зим/.test(s)){speak(countdown('winter'),back);return true;}
+  if(/(день|дня|дню) рожд|днюх/.test(s)){speak(bdayText()||'Я не знаю, когда твой день рождения. Скажи: «мой день рождения 5 мая».',back);return true;}}
+ if(/какое (сейчас )?время года|какой сезон/.test(s)){speak(SEASON_NOW[seasonOf(new Date())]+'. '+nextSeasonTalk(),back);return true;}
+ return false;}
+
+/* сезонные украшения на фоне */
+const fx=document.createElement('canvas');fx.className='fx';fx.setAttribute('aria-hidden','true');document.body.prepend(fx);const fg=fx.getContext('2d');let parts=[];
+const DECOR={winter:['❄','❅','❆'],spring:['🌸','🌷','🌼'],summer:['☀','🦋','🌻'],autumn:['🍂','🍁','🍃']};
+const lowMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function decoOn(){return ls.get('tdk_deco')!=='off';}
+function fxSize(){fx.width=innerWidth;fx.height=innerHeight;}addEventListener('resize',fxSize);fxSize();
+function fxTick(){fg.clearRect(0,0,fx.width,fx.height);if(decoOn()&&!document.body.classList.contains('night')){const ss=seasonOf(new Date()),set_=DECOR[ss],N=lowMotion?12:28;
+ while(parts.length<N)parts.push({x:Math.random()*fx.width,y:Math.random()*fx.height,v:.3+Math.random()*.8,s:12+Math.random()*14,w:Math.random()*6,g:rnd(set_)});
+ parts.forEach(p=>{if(!set_.includes(p.g))p.g=rnd(set_);if(!lowMotion){p.y+=ss==='summer'?-p.v*.4:p.v;p.w+=.02;p.x+=Math.sin(p.w)*.5;}
+  if(p.y>fx.height+20){p.y=-20;p.x=Math.random()*fx.width;}if(p.y<-20){p.y=fx.height+20;p.x=Math.random()*fx.width;}
+  fg.globalAlpha=.55;fg.font=p.s+'px serif';fg.fillStyle='#fff';fg.fillText(p.g,p.x,p.y);});fg.globalAlpha=1;}
+ setTimeout(()=>requestAnimationFrame(fxTick),lowMotion?1000:33);}
+fxTick();
+
+/* ---------- каждый день: шутка, факт, не беспокоить ---------- */
+const JOKES=['Почему лиса не играет в прятки? Потому что её хвост всегда торчит из-за дерева!','Что сказал ноль восьмёрке? Классный ремень!',
+ 'Почему компьютер пошёл к врачу? У него был вирус!','Как называют колонку, которая всё время шутит? Хохо-колонка!','Почему кубик Geometry Dash не ходит пешком? Он только прыгает!',
+ 'Что делает робот, когда ему грустно? Перезагружается и снова улыбается!','Какая музыка больше всего нравится лисам? Хвост-рок!','Почему учебник математики грустный? У него слишком много проблем!',
+ 'Что сказал Wi-Fi роутеру? Без тебя у меня нет связи!','Почему снеговик всегда спокоен? Потому что он умеет держать себя в холоде!','Почему батарейка такая весёлая? Она всегда заряжена позитивом!',
+ 'Как лиса фотографирует? Хвостиком на селфи-палку!','Что сказала колонка наушникам? Не шепчите, я всё слышу!','Почему клавиатура никогда не устаёт? У неё есть пробел для отдыха!',
+ 'Какой день недели самый любимый у бутерброда? Суббота, потому что можно поваляться!','Почему пингвин не летает? Он экономит бензин!'];
+const FACTS=['Сердце кита бьётся всего несколько раз в минуту.','Осьминоги имеют три сердца.','Лисы слышат, как мышь шуршит под снегом.','Мёд может храниться тысячи лет и не портиться.',
+ 'Улитка может спать несколько месяцев подряд.','Свет от Солнца летит до Земли примерно восемь минут.','У жирафа язык тёмно-синий, чтобы не обгорать на солнце.','Бананы немножко радиоактивные, но это совсем не опасно.',
+ 'Самая высокая гора в Солнечной системе находится на Марсе.','Пчёлы танцуют, чтобы рассказать другим пчёлам, где цветы.','Морские выдры держатся за лапки, когда спят, чтобы их не унесло.',
+ 'В Украине есть Мукачевский замок Паланок, ему больше 600 лет.','Первый компьютерный жучок был настоящей молью, застрявшей в компьютере.','Звук в воде распространяется в четыре раза быстрее, чем в воздухе.',
+ 'У каждого человека свой рисунок языка, как отпечаток пальца.','Кошки спят примерно две трети жизни.'];
+const GDF=['Игрок Doggie проходил уровень GRIEF два года: почти 400 стримов и больше 436 тысяч попыток. Он не сдался и сделал его самым сложным демоном!',
+ 'Уровень TON 618 назван в честь одной из самых огромных чёрных дыр во Вселенной. Она в десятки миллиардов раз тяжелее Солнца!',
+ 'Обычный человек кликает примерно 6–8 раз в секунду, а самые быстрые игроки — около 15–20. Сто кликов в секунду человек сделать не может.',
+ 'Музыка уровня Dash называется «Geometry Dash», её написал MDK. Press Start тоже сделал MDK!',
+ 'Dash стоит 12 звёзд, и у него самая сердитая рожица сложности.',
+ 'Первый уровень игры называется Stereo Madness, с него начинают все игроки.',
+ 'В Geometry Dash 22 главных уровня и ещё секретный уровень The Challenge.',
+ 'В Demonlist прохождение засчитывают, только если на видео слышно клики. Так ловят ботов и читеров.',
+ 'Чтобы пробить «стену» в уровне, игроки ставят чекпоинт перед трудным местом в практике и проходят его много раз подряд.'];
+function dayIdx(n){const d=new Date();return (d.getFullYear()*372+d.getMonth()*31+d.getDate())%n;}
+function dnd(){return ls.get('tdk_dnd')==='on';}
+function dailyCmd(s){
+ if(/(факт|расскажи|интересн).*(геометр|geometry|гд\b|гд$|дэш|деш|dash)|(геометр|geometry).*(факт|интересн)/.test(s)||/^(расскажи )?про (гд|геометри)/.test(s)){speak('Факт про Geometry Dash: '+rnd(GDF),back);return true;}
+ if(/шутк|анекдот|пошути|рассмеши/.test(s)){speak(/дня|сегодн/.test(s)?'Шутка дня: '+JOKES[dayIdx(JOKES.length)]:rnd(JOKES),back);return true;}
+ if(/факт|что[- ]нибудь интересн/.test(s)){speak(/дня|сегодн/.test(s)?'Факт дня: '+FACTS[dayIdx(FACTS.length)]:'А ты знал? '+rnd(FACTS),back);return true;}
+ if(/не беспокоить|не мешай|тихий режим/.test(s)&&!/выключи|отключи|хватит/.test(s)){ls.set('tdk_dnd','on');speak('Включила режим «не беспокоить». Буду говорить тихо.',back);return true;}
+ if(/(выключи|отключи).*(не беспокоить|тихий режим)|можно беспокоить/.test(s)){ls.set('tdk_dnd','off');speak('Режим «не беспокоить» выключен!',back);return true;}
+ if(/(выключи|убери).*(снег|украшени|листья|цветы|бабоч)/.test(s)){ls.set('tdk_deco','off');speak('Убрала украшения.',back);return true;}
+ if(/(включи|верни).*(снег|украшени|листья|цветы|бабоч)/.test(s)){ls.set('tdk_deco','on');speak('Украшения вернулись!',back);return true;}
+ return false;}
+
+/* ---------- игры: камень-ножницы-бумага, монетка, кубик ---------- */
+const RPS={k:['камень','✊'],n:['ножницы','✌️'],b:['бумага','✋']};const BEATS={k:'n',n:'b',b:'k'};
+let anim=null;/* анимация поверх лица: {type, until, ...} */
+function rpsOf(s){if(/камен|камушек|кулак/.test(s))return'k';if(/ножниц/.test(s))return'n';if(/бумаг|лист/.test(s))return'b';return null;}
+function rpsStart(){mode={type:'rps',me:0,you:0};speak('Играем в камень, ножницы, бумага! Нажми 🎤 и скажи свой ход.',()=>set('listen','Скажи: камень, ножницы или бумага'));}
+function rpsPlay(s){const y=rpsOf(s);if(!y){speak('Скажи: камень, ножницы или бумага. Или «хватит».',()=>set('listen'));return;}
+ const me=rnd(['k','n','b']);anim={type:'rps',start:performance.now(),you:y,me};set('happy','Камень… ножницы… бумага… раз!');
+ setTimeout(()=>{let r;if(me===y)r='Ничья!';else if(BEATS[y]===me){mode.you++;r='Ты выиграл!';}else{mode.me++;r='Я выиграла!';}
+  set(BEATS[y]===me?'happy':me===y?'idle':'dance');
+  speak('У меня '+RPS[me][0]+', у тебя '+RPS[y][0]+'. '+r+' Счёт: ты '+mode.you+', я '+mode.me+'. Ещё раз?',()=>{anim=null;if(mode&&mode.type==='rps')set('listen','Твой ход! (или «хватит»)');});},2600);}
+function coin(){anim={type:'coin',start:performance.now(),res:Math.random()<.5?'О':'Р'};set('happy','Подбрасываю…');setTimeout(()=>speak(anim&&anim.res==='О'?'Выпал орёл!':'Выпала решка!',()=>{anim=null;back();}),1800);}
+function dice(){const r=1+Math.floor(Math.random()*6);anim={type:'dice',start:performance.now(),res:r};set('happy','Бросаю кубик…');setTimeout(()=>speak('Выпало '+r+'!',()=>{anim=null;back();}),1800);}
+function pips(n,cx,cy,sz){const o=sz*.3,P_={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
+ x.fillStyle=B;(P_[n]||[]).forEach(p=>{x.beginPath();x.arc(cx+p[0]*o,cy+p[1]*o,3,0,7);x.fill();});x.fillStyle=C;}
+function drawAnim(n){if(!anim)return false;const t=n-anim.start;x.fillStyle=B;x.fillRect(0,0,128,64);x.fillStyle=C;x.textAlign='center';x.textBaseline='middle';
+ if(anim.type==='rps'){if(t<2400){const sh=Math.abs(Math.sin(t/130))*10;x.font='34px serif';x.fillText('✊',36,30-sh);x.fillText('✊',92,30-sh);x.font='bold 9px sans-serif';x.fillText(['КАМЕНЬ','НОЖНИЦЫ','БУМАГА','РАЗ!'][Math.min(3,Math.floor(t/600))],64,58);}
+  else{const k=Math.min(1,(t-2400)/250);x.font=Math.round(34*k)+'px serif';x.fillText(RPS[anim.you][1],36,30);x.fillText(RPS[anim.me][1],92,30);x.font='bold 9px sans-serif';x.fillText('ТЫ',36,58);x.fillText('TENDOKI',92,58);}}
+ else if(anim.type==='coin'){if(t<1700){const s=Math.abs(Math.cos(t/70));x.beginPath();x.ellipse(64,32-Math.sin(t/1700*Math.PI)*8,22,22*s+1,0,0,7);x.fill();}
+  else{x.beginPath();x.arc(64,30,22,0,7);x.fill();x.fillStyle=B;x.font='bold 22px sans-serif';x.fillText(anim.res,64,31);x.fillStyle=C;}}
+ else if(anim.type==='dice'){const v=t<1600?1+Math.floor((t/90)%6):anim.res;x.save();x.translate(64,32);if(t<1600)x.rotate(t/120);x.beginPath();x.roundRect(-20,-20,40,40,7);x.fill();pips(v,0,0,40);x.restore();}
+ else if(anim.type==='wave'){arc(LX,EY+6,12,P+.3,-.3,5);arc(RX,EY+6,12,P+.3,-.3,5);arc(64,44,9,.3,P-.3,3);const a=Math.sin(t/110)*.6;x.save();x.translate(112,46);x.rotate(a);x.font='26px serif';x.fillText('👋',0,-8);x.restore();}
+ x.textAlign='left';x.textBaseline='alphabetic';return true;}
+
+/* ---------- рекорды Geometry Dash ---------- */
+let recs={};try{recs=JSON.parse(ls.get('tdk_gd')||'{}');}catch(e){recs={};}
+function recCmd(s,raw){
+ let m=s.match(/рекорд\s+(?:в\s+|на\s+|уровн[яе]\s+)?([a-zа-я0-9 ]+?)\s+(\d{1,3})\s*(%|процент)?/)||s.match(/(?:прош[её]л|прошла)\s+([a-zа-я0-9 ]+?)\s+на\s+(\d{1,3})/);
+ if(m&&/запиш|запомни|мой рекорд|новый рекорд|прош[её]л|рекорд в|рекорд на/.test(s)&&!/какой|какие/.test(s)){let lv=toEn(m[1].replace(/^(в|на|уровень|уровне)\s+/,'').trim());lv=lv.replace(/\b\w/g,c=>c.toUpperCase());const p=Math.min(100,+m[2]);
+  const old=recs[lv]||0;if(p>old){recs[lv]=p;ls.set('tdk_gd',JSON.stringify(recs));set('dance');speak(p===100?'Ура! '+lv+' пройден на сто процентов! Ты легенда!':(old?'Новый рекорд в '+lv+': '+p+' процентов! Было '+old+'. Так держать!':'Записала рекорд в '+lv+': '+p+' процентов!'),back);}
+  else speak('Твой рекорд в '+lv+' уже '+old+' процентов. Ещё чуть-чуть, и побьёшь!',back);return true;}
+ if(/(какой|какие|мои|скажи).*(рекорд)/.test(s)){const ks=Object.keys(recs);if(!ks.length){speak('Рекордов пока нет. Скажи, например: «запиши рекорд Dash 42 процента».',back);return true;}
+  m=s.match(/рекорд\w*\s+(?:в|на)\s+([a-zа-я0-9 ]+)/);if(m){const lv=toEn(m[1].trim()).toLowerCase();const k=ks.find(k=>k.toLowerCase()===lv||k.toLowerCase().includes(lv));if(k){speak('Твой рекорд в '+k+': '+recs[k]+' процентов.',back);return true;}}
+  speak('Твои рекорды: '+ks.map(k=>k+' '+recs[k]+' процентов').join(', ')+'.',back);return true;}
+ return false;}
+
+/* ---------- угадай мелодию ---------- */
+const MELODIES=[['Linkin Park Numb','numb'],['MDK Press Start','press start'],['Imagine Dragons Believer','believer'],['Queen We Will Rock You','we will rock you'],['Alan Walker Faded','faded'],
+ ['Marshmello Alone','alone'],['Pharrell Williams Happy','happy'],['Imagine Dragons Thunder','thunder'],['Kino Gruppa krovi','группа крови'],['Linkin Park In the End','in the end'],
+ ['Waterflame Jumper Geometry Dash','jumper'],['ForeverBound Stereo Madness','stereo madness'],['Survivor Eye of the Tiger','eye of the tiger'],['a-ha Take On Me','take on me']];
+async function melodyStart(){if(!ls.get('tdk_ytkey')){speak('Для этой игры нужен ключ YouTube внизу страницы.',back);return;}
+ const m=rnd(MELODIES);mode={type:'melody',ans:m[1],song:m[0],tries:0};set('think','Выбираю мелодию…');let v;try{v=await findVideo(m[0]);}catch(e){v=null;}
+ if(!v){mode=null;speak('Не получилось найти мелодию. Давай попробуем ещё раз потом.',back);return;}
+ speak('Угадай мелодию! Слушай внимательно.',()=>{curName='🎵 Угадай мелодию';$('nowT').textContent=curName;$('now').classList.add('on');playVideo(v.id);set('dance','🎵 Что это за песня?');
+  setTimeout(()=>{if(mode&&mode.type==='melody'){cmd('pauseVideo');playing=false;speak('Что это за песня? Скажи название.',()=>set('listen','Нажми 🎤 и скажи название'));}},15000);});}
+function melodyAnswer(s){const ok=score(mode.ans,s,'')>=.7||score(toEn(s),mode.ans,'')>=.7||s.includes(mode.ans)||toEn(s).includes(mode.ans);mode.tries++;
+ if(ok||mode.tries>=2){const song=mode.song;mode=null;cmd('playVideo');playing=true;
+  set(ok?'happy':'huh');speak((ok?'Правильно! ':'Не угадал. ')+'Это '+song+'!',()=>set('dance','🎶 '+song));}
+ else speak('Не то! Попробуй ещё раз.',()=>set('listen'));}
+
+/* ---------- музыка: следующая, любая песня, плейлисты ---------- */
+let listMode=false,randMode=false;
+const RAND_Q=['популярные песни','хиты 2025','dance hits','pop hits','phonk','rock hits','русские хиты','украинские хиты','game music remix','Geometry Dash music','electronic music','ncs music'];
+async function ytSearch(q,type){const key=ls.get('tdk_ytkey');if(!key)throw new Error('Нет ключа YouTube');
+ const p={part:'snippet',type,maxResults:'15',safeSearch:'strict',q,key};if(type==='video'){p.videoCategoryId='10';p.videoEmbeddable='true';}
+ const r=await fetch('https://www.googleapis.com/youtube/v3/search?'+new URLSearchParams(p));const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||'YouTube '+r.status);return j.items||[];}
+async function playRandom(){if(!ls.get('tdk_ytkey')){speak('Сначала нужен ключ YouTube внизу страницы.',back);return;}
+ set('think','Выбираю случайную песню…');let items=[];try{items=await ytSearch(rnd(RAND_Q),'video');}catch(e){err.textContent=e.message;}
+ items=items.filter(it=>it.id&&it.id.videoId);if(!items.length){speak('Не получилось найти песню. Попробуй ещё раз.',back);return;}
+ const it=rnd(items),n=nice(dec(it.snippet.title),dec(it.snippet.channelTitle));randMode=true;listMode=false;favMode=false;backups=[];curName='«'+n.song+'» — '+n.artist;
+ speak((randMode&&playing?'Следующая: ':'Включаю случайную песню: ')+'«'+n.song+'»!',()=>{$('now').classList.add('on');$('nowT').textContent=curName;playVideo(it.id.videoId);set('dance','🎶 '+curName);});}
+async function playList(q){if(!ls.get('tdk_ytkey')){speak('Сначала нужен ключ YouTube внизу страницы.',back);return;}
+ set('think','Ищу плейлист…');let items=[];try{items=await ytSearch(q+' playlist','playlist');}catch(e){err.textContent=e.message;}
+ const it=items.find(i=>i.id&&i.id.playlistId);if(!it){speak('Не нашла такой плейлист.',back);return;}
+ listMode=true;randMode=false;favMode=false;curName='📃 '+dec(it.snippet.title);
+ speak('Включаю плейлист «'+dec(it.snippet.title)+'»! Говори «следующая», чтобы переключить.',()=>{$('now').classList.add('on');$('nowT').textContent=curName;
+  playVideo(null,it.id.playlistId);set('dance','🎶 '+curName);});}
+function nextSong(){if(listMode){cmd('nextVideo');speak('Следующая!',()=>set('dance'));return;}
+ if(favMode){nextFav();return;}
+ if(randMode){playRandom();return;}
+ const b=backups.shift();if(b){const n=nice(b.title,b.ch);curName='«'+n.song+'» — '+n.artist;speak('Следующая: «'+n.song+'»!',()=>{$('nowT').textContent=curName;playVideo(b.id);set('dance','🎶 '+curName);});return;}
+ playRandom();}
+function prevSong(){if(listMode){cmd('previousVideo');speak('Предыдущая!',()=>set('dance'));return;}speak('Назад можно только в плейлисте.',back);}
+function musicCmd(s){
+ if(/^(следующ|другую|другая|переключи|дальше песн|некст)|следующую песню|включи следующ|другую песню/.test(s)&&(playing||curId||listMode)){nextSong();return true;}
+ if(/предыдущ|прошлую песню|назад песн/.test(s)){prevSong();return true;}
+ if(/любую песню|случайн(ую|ая) песн|что-нибудь|что нибудь|какую-нибудь|какую нибудь|рандом/.test(s)&&/включи|поставь|давай/.test(s)){playRandom();return true;}
+ const m=s.match(/(?:включи|поставь)\s+плейлист\s*(.*)/);if(m){playList(m[1]||'популярные песни');return true;}
+ return false;}
+
+/* ---------- любимые песни ---------- */
+let curId='',favs=[],favMode=false;try{favs=JSON.parse(ls.get('tdk_favs')||'[]');}catch(e){favs=[];}if(!Array.isArray(favs))favs=[];
+function saveFavs(){ls.set('tdk_favs',JSON.stringify(favs));drawFavs();}
+function drawFavs(){const l=$('flist');if(!l)return;l.textContent='';
+ if(!favs.length){const e=document.createElement('li');e.style.color='var(--mute)';e.textContent='Пока пусто. Когда играет песня, скажи «колонка, сохрани в любимые».';l.appendChild(e);return;}
+ favs.forEach((f,i)=>{const li=document.createElement('li'),sp=document.createElement('span'),pl=document.createElement('button'),x=document.createElement('button');
+  sp.textContent='❤️ '+f.name;pl.className='b';pl.type='button';pl.textContent='▶';pl.setAttribute('aria-label','Включить '+f.name);pl.onclick=()=>{favMode=false;playFav(f);};
+  x.className='b';x.type='button';x.textContent='✕';x.setAttribute('aria-label','Удалить '+f.name);x.onclick=()=>{favs.splice(i,1);saveFavs();};
+  const box=document.createElement('span');box.style.cssText='display:flex;gap:6px';box.append(pl,x);li.append(sp,box);l.appendChild(li);});}
+function addFav(){if(!curId){speak('Сейчас ничего не играет. Включи песню, и тогда я её сохраню.',back);return;}
+ if(favs.some(f=>f.id===curId)){speak('Эта песня уже в любимых!',back);return;}
+ favs.push({id:curId,name:curName});saveFavs();speak('Сохранила в любимые! Теперь их '+favs.length+'.',()=>set(playing?'dance':'idle'));}
+function delFav(){const i=favs.findIndex(f=>f.id===curId);if(i<0){speak('Этой песни нет в любимых.',back);return;}favs.splice(i,1);saveFavs();speak('Убрала из любимых.',()=>set(playing?'dance':'idle'));}
+let favOrder=[],favPos=0;
+function playFav(f){curName=f.name;$('now').classList.add('on');$('nowT').textContent=curName;playVideo(f.id);set('dance','🎶 ❤️ '+curName);}
+function playFavs(){if(!favs.length){speak('Любимых песен пока нет. Когда играет песня, скажи «сохрани в любимые».',back);return;}
+ favMode=true;favOrder=favs.map((_,i)=>i).sort(()=>Math.random()-.5);favPos=0;
+ speak('Включаю твои любимые! Всего '+favs.length+'.',()=>playFav(favs[favOrder[0]]));}
+function nextFav(){if(!favMode||!favs.length)return false;favPos=(favPos+1)%favOrder.length;const f=favs[favOrder[favPos]]||favs[0];playFav(f);return true;}
+
+/* если клип нельзя играть на других сайтах (ошибка 101/150), пробуем другой вариант этой песни */
+function tryBackup(code){const b=favMode?null:backups.shift();
+ if(b){const n=nice(b.title,b.ch);curName='«'+n.song+'» — '+n.artist;$('nowT').textContent=curName;err.textContent='Этот клип YouTube не даёт играть тут (код '+code+'), включаю другой вариант.';playVideo(b.id);set('dance','🎶 '+curName);return;}
+ failN=(failN||0)+1;if(favMode&&favs.length>1&&failN<favs.length&&nextFav())return;
+ playing=false;clearTimeout(wdT);showYtProblem('Этот клип не играет здесь ('+code+').');}
+/* слушаем, когда песня закончилась (сообщения от плеера YouTube) */
+/* плеер YouTube отвечает, только если много раз сказать ему «я слушаю» — повторяем, пока не ответит */
+let failN=0,ytHeard=false,lsT=null,wdT=null,startAt=0,gotPlay=false,kicked=false;
+function hello(){clearInterval(lsT);ytHeard=false;let n=0;lsT=setInterval(()=>{if(ytHeard||++n>40){clearInterval(lsT);return;}try{yt.contentWindow.postMessage(JSON.stringify({event:'listening',id:'tdk',channel:'widget'}),'*');}catch(e){}},300);}
+yt.addEventListener('load',()=>{if(yt.src.startsWith('https://www.youtube.com/'))hello();});
+/* сторож: если за 9 секунд видео так и не заиграло — пробуем нажать play, потом другой вариант */
+function watchdog(){clearTimeout(wdT);startAt=Date.now();gotPlay=false;kicked=false;
+ wdT=setTimeout(function chk(){if(gotPlay||!playing)return;
+  if(!kicked){kicked=true;cmd('playVideo');wdT=setTimeout(chk,6000);return;}
+  if(!ytHeard){playing=false;showYtProblem('YouTube не отвечает. Похоже, видео с YouTube на этом компе не грузятся.');return;}
+  tryBackup('нет звука');},9000);}
+function showYtProblem(t){err.textContent='';const a=document.createElement('a');a.href='https://www.youtube.com/watch?v='+encodeURIComponent(curId);a.target='_blank';a.rel='noopener';a.textContent=' Открыть эту песню на youtube.com';a.style.color='var(--accent,#ff8a3d)';
+ err.append(t+' Проверь, открывается ли видео прямо на YouTube:',a);set('huh','😕 Видео не загрузилось');speak('Ой, видео не загрузилось. Проверь, работает ли ютуб на компьютере.',()=>set('huh'));}
+window.addEventListener('message',e=>{if(typeof e.data!=='string'||!/youtube/.test(e.origin))return;let d;try{d=JSON.parse(e.data);}catch(x){return;}
+ ytHeard=true;
+ if(d.event==='onError'){tryBackup(d.info);return;}
+ const st_=d.info&&d.info.playerState;if(st_===1){gotPlay=true;failN=0;}
+ if(st_===0&&Date.now()-startAt<15000&&!gotPlay){tryBackup('сразу закончилось');return;}
+ if(st_===0){if(!nextFav()){playing=false;set('happy','Песня закончилась!');at(1500,()=>set('idle'));}}
+ else if(st_===1){playing=true;}else if(st_===2){playing=false;}});
+
+/* ---------- список дел ---------- */
+let todos=[];try{todos=JSON.parse(ls.get('tdk_todos')||'[]');}catch(e){todos=[];}if(!Array.isArray(todos))todos=[];
+function saveTodos(){ls.set('tdk_todos',JSON.stringify(todos));drawTodos();}
+function drawTodos(){const l=$('tlist');if(!l)return;l.textContent='';
+ if(!todos.length){const e=document.createElement('li');e.style.color='var(--mute)';e.textContent='Список пуст. Скажи «добавь в список собрать TENDOKI».';l.appendChild(e);return;}
+ todos.forEach((t,i)=>{const li=document.createElement('li'),sp=document.createElement('span'),x=document.createElement('button');sp.textContent='☐ '+t;
+  x.className='b';x.type='button';x.textContent='✓';x.setAttribute('aria-label','Готово: '+t);x.onclick=()=>{todos.splice(i,1);saveTodos();};li.append(sp,x);l.appendChild(li);});}
+function todoCmd(s){
+ let m=s.match(/добавь (в )?(список|дела|список дел)\s*:?\s*(.+)/)||s.match(/запиши (в список|в дела)\s*(.+)/);
+ if(m){const t=(m[3]||m[2]||'').trim();if(!t){speak('Что добавить в список?',back);return true;}todos.push(t);saveTodos();speak('Добавила в список: '+t+'.',back);return true;}
+ if(/что (у меня )?в списке|мой список|какие (у меня )?дела|прочитай список/.test(s)){speak(todos.length?'В списке '+todos.length+': '+todos.join(', ')+'.':'Список пуст, все дела сделаны!',back);return true;}
+ if(/очисти список|удали все дела/.test(s)){todos=[];saveTodos();speak('Список очищен.',back);return true;}
+ m=s.match(/(удали|вычеркни|сделал|сделала|готово)\s*(из списка)?\s*(.+)/);
+ if(m&&/спис|дел|сделал|готово|вычеркни/.test(s)){const q=m[3].replace(/из списка/,'').trim();const i=todos.findIndex(t=>t.toLowerCase().includes(q)||q.includes(t.toLowerCase()));
+  if(i>=0){const t=todos.splice(i,1)[0];saveTodos();speak('Вычеркнула: '+t+'. Молодец!',back);}else speak('Такого дела нет в списке.',back);return true;}
+ return false;}
+
+/* ---------- часы на экране ---------- */
+let lastAct=Date.now();
+setInterval(()=>{if(mood==='idle'&&!playing&&!game&&Date.now()-lastAct>60000)set('clock');},2000);
+
+/* ---------- главный разбор новых команд ---------- */
+function extra(s,raw){
+ if(ringing&&/стоп|хватит|встаю|выключи|проснулся|ок|окей|спасибо/.test(s)){const k=ringing.kind;stopRing(true);if(k==='alarm')morning();else speak('Окей!',back);return true;}
+ if(game&&/хватит|стоп|выйти|закрой игру/.test(s)){stopGame();return true;}
+ if(/сохрани в любим|добавь в любим|в избранное|мне нравится эта/.test(s)){addFav();return true;}
+ if(/(удали|убери) из любим/.test(s)){delFav();return true;}
+ if(/включи (мои )?любим|мои любимые|любимые песни/.test(s)){playFavs();return true;}
+ if(/спис|дела|вычеркни/.test(s)&&todoCmd(s))return true;
+ if(musicCmd(s))return true;
+ if(/(игр|прыжок|поиграем).*(голос)|голос.*(игр|прыжок)/.test(s)){startGame();voiceJump(true);return true;}
+ if(/камень|ножниц|цу-е-фа|цуефа/.test(s)&&/бумаг|ножниц|игра|поигра/.test(s)&&!(mode&&mode.type==='rps')){rpsStart();return true;}
+ if(/монетк/.test(s)){coin();return true;}
+ if(/кубик|кости/.test(s)&&/брось|кинь|подбрось|бросай/.test(s)){dice();return true;}
+ if(/угада\S* мелоди/.test(s)){melodyStart();return true;}
+ if(wearCmd(s))return true;
+ if(timeCmd(s))return true;
+ if(dailyCmd(s))return true;
+ if(/рекорд|прош[её]л .+ на \d/.test(s)&&recCmd(s,raw))return true;
+ if(/покажи часы|включи часы|режим часов/.test(s)){speak('Показываю часы!',()=>{set('clock');lastAct=0;});return true;}
+ if(/лисий прыжок|игра прыжок|включи игру|игру с прыжками/.test(s)||(/поиграем|давай играть|хочу играть/.test(s)&&!/викторин|числ|умножени|счет/.test(s))){startGame();return true;}
+ if(/доброе утро|утреннее приветствие/.test(s)){morning();return true;}
+ if(/перерыв/.test(s)&&/выключи|не надо|отключи/.test(s)){ls.set('tdk_breaks','off');speak('Хорошо, не буду напоминать про перерывы.',back);return true;}
+ if(/перерыв/.test(s)&&/включи|напоминай/.test(s)){ls.set('tdk_breaks','on');sitStart=Date.now();speak('Буду напоминать про перерыв каждый час.',back);return true;}
+ if(mode&&/^(хватит|стоп|закончи|выход|не хочу)/.test(s)){mode=null;speak('Хорошо, закончили!',back);return true;}
+ if(mode&&mode.type==='quiz'){quizAnswer(s);return true;}
+ if(mode&&mode.type==='guess'){guessAnswer(s);return true;}
+ if(mode&&mode.type==='count'){countAnswer(s);return true;}
+ if(mode&&mode.type==='rps'){rpsPlay(s);return true;}
+ if(mode&&mode.type==='melody'){melodyAnswer(s);return true;}
+ if(/по[- ]?английски|на английском|переведи|как пишется|правописани|устный сч|давай считать|примеры на/.test(s)){homework(s,raw);return true;}
+ if(/выключи ночник/.test(s)){nightOff();return true;}
+ if(/ночник|спокойной ночи/.test(s)){nightOn();return true;}
+ if(/погод/.test(s)){weather(/завтра/.test(s));return true;}
+ if(/викторин/.test(s)){startQuiz(false);return true;}
+ if(/таблиц\S* умножени|умножени\S* игр/.test(s)){startQuiz(true);return true;}
+ if(/загадай число|угадай число|давай угадыва/.test(s)){startGuess();return true;}
+ if(/сказк/.test(s)){tale();return true;}
+ if(/разбуди|будильник/.test(s)){if(/удали|отмени|выключи все|убери/.test(s)){alarms=alarms.filter(a=>a.kind!=='alarm');saveAlarms();speak('Будильники удалены.',back);return true;}
+  const t=parseClock(s)||(parseDelay(s)?Date.now()+parseDelay(s):null);if(!t){speak('На сколько поставить будильник? Например: «разбуди меня в 7:30».',()=>set('listen'));return true;}
+  addAlarm('alarm',t);speak('Будильник на '+hhmm(new Date(t))+'. Не закрывай эту страницу, и я тебя разбужу!',back);return true;}
+ if(/таймер/.test(s)){const d=parseDelay(s.replace('таймер',''));if(!d){speak('На сколько таймер? Например: «таймер на 5 минут».',()=>set('listen'));return true;}
+  addAlarm('timer',Date.now()+d);speak('Таймер запущен! Позову в '+hhmm(new Date(Date.now()+d))+'.',back);return true;}
+ if(/напомни/.test(s)){const rest=s.replace(/.*напомни(те)?\s*(мне)?\s*/,'');const d=parseDelay(rest);const t=d?Date.now()+d:parseClock(rest);
+  if(!t){speak('Когда напомнить? Например: «напомни через 10 минут сделать уроки».',()=>set('listen'));return true;}
+  const text=rest.replace(/через\s+\S+\s*(секунд\S*|минут\S*|час\S*)?|(в|на)\s+\d{1,2}([:.\s]\d{2})?(\s*(утра|вечера|дня|ночи))?|полчаса/g,'').replace(/^\s*(что|чтобы|про)\s+/,'').trim();
+  addAlarm('reminder',t,text);speak('Напомню в '+hhmm(new Date(t))+(text?': '+text:'')+'!',back);return true;}
+ return false;}
+
+/* ---------- команды ---------- */
+function back(){set('happy');at(1500,()=>set(playing?'dance':'idle'));}
+function answer(raw){const s=raw.toLowerCase().replace(/ё/g,'е').replace(/^\s*(колонка|колонку|лиса)[,\s]+/,'').replace(/tendoki|тендоки|тендок\S*/g,'').replace(/\bти\b/g,'ты').replace(/(^|\s)ти(?=\s|$)/g,'$1ты').replace(/[?!]+|[.,](?!\d)/g,' ').replace(/\s+/g,' ').trim();
+ if(extra(s,raw))return;
+ if(/^пауза|^подожди|^поставь на паузу/.test(s)){cmd('pauseVideo');playing=false;$('pp').textContent='▶';set('idle','⏸ На паузе. Скажи «дальше» или «выключи».');return;}
+ if(/^(стоп|хватит|выключи)/.test(s)){waitSong=false;listMode=false;randMode=false;favMode=false;curId='';try{clearTimeout(wdT);}catch(e){}cmd('stopVideo');playing=false;yt.src='about:blank';$('ytBox').hidden=true;$('now').classList.remove('on');speak('Окей, выключаю!',()=>set('idle'));return;}
+ if(/^(дальше|продолжи)/.test(s)){cmd('playVideo');playing=true;set('dance');return;}
+ if(/не так громко|потише|тише|тихо|убавь/.test(s)){vol=Math.max(10,vol-20);cmd('setVolume',[vol]);speak('Сделала потише!',()=>set(playing?'dance':'idle'));return;}
+ if(/громче|погромче|прибавь/.test(s)){vol=Math.min(100,vol+20);cmd('setVolume',[vol]);speak('Сделала погромче!',()=>set(playing?'dance':'idle'));return;}
+ if(waitSong||/включи|поставь|музык|песн/.test(s)){
+  const q=s.replace(/.*?(включи|поставь)\s*/,'').replace(/^(мне\s+)?(песню|песня|музыку|трек)\s*/,'').replace(/\s(от|автор[а]?|исполнител[ья])\s/,' ').trim();
+  if(!q||/^(музыку|что-нибудь|любую)$/.test(q)){waitSong=true;set('huh');speak('Какую песню включить? Скажи название.',()=>set('huh','Нажми 🎤 и скажи название'));return;}
+  waitSong=false;const kar=/караоке/.test(q);playQuery(q.replace(/\s*(в )?караоке\s*/,' ').trim(),kar);return;}
+ const m=s.match(/(\d+(?:[.,]\d+)?)\s*(?:\S*\s*)?(умнож\S*|x|×|\*|плюс|\+|минус|-|подел\S*|раздел\S*|\/)\s*(?:на\s*)?(\d+(?:[.,]\d+)?)/);
+ if(m){const a=parseFloat(m[1].replace(',','.')),b=parseFloat(m[3].replace(',','.')),op=m[2];let r=null,w='';
+  if(/умнож|x|×|\*/.test(op)){r=a*b;w='умножить на';}else if(/подел|раздел|\//.test(op)){r=b?a/b:null;w='разделить на';}else if(/минус|-/.test(op)){r=a-b;w='минус';}else{r=a+b;w='плюс';}
+  if(r!==null){speak(a+' '+w+' '+b+' будет '+Math.round(r*100)/100+'!',back);return;}}
+ if(/привет/.test(s)){speak('Привет! Я TENDOKI!',back);return;}
+ if(/кто ты|как тебя зовут/.test(s)){speak('Я TENDOKI, умная колонка от NARLOW!',back);return;}
+ if(/как дела/.test(s)){speak('Отлично! Скажи, какую песню включить.',back);return;}
+ const b=builtin(s);if(b){speak(b,back);return;}
+ if(ls.get('tdk_gemkey')){set('think');st.textContent='думает…';askGemini(raw).then(t=>{if(t)speak(t,back);else{set('huh');speak('Мой умный помощник сейчас перегружен. Спроси меня ещё раз через минутку!',()=>set('idle'));}});return;}
+ set('huh');speak('Я пока этого не знаю. Если подключить Gemini внизу страницы, я смогу отвечать на любые вопросы!',()=>{set('huh','Подключи Gemini внизу, и я стану умнее');at(3000,()=>set('idle'));});}
+function handle(text){if(!text.trim())return;clear();err.textContent='';you.textContent='«'+text+'»';set('think');at(700,()=>answer(text));}
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+mic.onclick=()=>{err.textContent='';
+ if(!SR){err.textContent='Этот браузер не слушает голос. Открой в Chrome или напиши команду.';return;}
+ try{const r=new SR();r.lang='ru-RU';clear();set('listen','Слушаю…');mic.classList.add('live');volume(0.2);
+  r.onresult=e=>handle(e.results[0][0].transcript);
+  r.onerror=e=>{set('idle');err.textContent='Микрофон: '+e.error;};
+  r.onend=()=>{mic.classList.remove('live');if(mood==='listen'){set(playing?'dance':'idle');volume(1);}};r.start();}catch(e){err.textContent='Микрофон не включился.';}};
+$('form').onsubmit=e=>{e.preventDefault();const v=$('inp').value.trim();if(!v){err.textContent='Сначала напиши команду.';return;}handle(v);$('inp').value='';};
+$('sndf').onchange=e=>{const f=e.target.files[0];if(f)saveSound(f);e.target.value='';};
+$('sndx').onclick=clearSound;$('stopAlarm').onclick=()=>{const k=ringing&&ringing.kind;stopRing(true);if(k==='alarm')morning();};
+$('city').value=ls.get('tdk_city')||'';$('citys').onclick=()=>{ls.set('tdk_city',$('city').value.trim());$('citys').textContent='Сохранено ✓';setTimeout(()=>$('citys').textContent='Сохранить',1500);};
+drawAlarms();loadSound();drawFavs();drawTodos();drawVoiceBox();loadVoices2();drawHat();
+$('gvoice').onclick=e=>{e.stopPropagation();voiceJump(!voiceGame);};
+new MutationObserver(()=>{const d=document.querySelector('.dev'),v=!$('ytBox').hidden;if(!v&&d.classList.contains('vid')){d.classList.add('back');setTimeout(()=>d.classList.remove('back'),700);}d.classList.toggle('vid',v);}).observe($('ytBox'),{attributes:true,attributeFilter:['hidden']});
+$('nx').onclick=()=>answer('следующая');$('sx').onclick=()=>answer('выключи');
+{const c=vset();$('pitch').value=c.pitch;$('rate').value=c.rate;$('pv').textContent=c.pitch;$('rv').textContent=c.rate;}
+$('pitch').oninput=e=>{ls.set('tdk_pitch',e.target.value);$('pv').textContent=e.target.value;};
+$('rate').oninput=e=>{ls.set('tdk_rate',e.target.value);$('rv').textContent=e.target.value;};
+$('vsel').onchange=e=>{ls.set('tdk_voice',e.target.value);pick();};
+$('vtest').onclick=()=>speak('Привет! Я TENDOKI, твоя умная лиса-колонка. Так звучит мой голос!',back);
+$('vreset').onclick=()=>{ls.del('tdk_voice');ls.set('tdk_pitch','1.4');ls.set('tdk_rate','1');$('pitch').value=1.4;$('rate').value=1;$('pv').textContent='1.4';$('rv').textContent='1';pick();};
+drawVoices();
+$('gcv').addEventListener('pointerdown',e=>{e.preventDefault();if(game)game.jump();});$('gx').onclick=stopGame;
+$('brk').checked=ls.get('tdk_breaks')!=='off';$('brk').onchange=()=>{ls.set('tdk_breaks',$('brk').checked?'on':'off');sitStart=Date.now();};
+$('owner').value=ls.get('tdk_owner')||'';$('owners').onclick=()=>{ls.set('tdk_owner',$('owner').value.trim());$('owners').textContent='Сохранено ✓';setTimeout(()=>$('owners').textContent='Сохранить',1500);};
+}
+</script>
+</body>
+</html>

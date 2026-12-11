@@ -26,4 +26,4 @@ jobs:
         run: |
           TAG="v1.0.${{ github.run_number }}"
           cp app/build/outputs/apk/debug/app-debug.apk TENDOKI.apk
-          gh release create "$TAG" TENDOKI.apk --target "${{ github.sha }}" --title "TENDOKI $TAG" --notes "Скачай TENDOKI.apk и установи на Android-телефон."
+          gh release create "$TAG" TENDOKI.apk pc/TENDOKI_PC.html pc/Zapustit_TENDOKI.bat --target "${{ github.sha }}" --title "TENDOKI $TAG" --notes "Телефон: скачай TENDOKI.apk. Компьютер: скачай TENDOKI_PC.html и Zapustit_TENDOKI.bat в одну папку и запусти bat."
