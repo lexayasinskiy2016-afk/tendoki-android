@@ -90,7 +90,7 @@ canvas{transition:transform .35s ease,opacity .35s ease}
 <body>
 <div class="wrap">
 <h1>TENDOKI</h1>
-<p class="sub">Скажи «включи 2Д», и песня сама заиграет · <b>версия 22 · Android</b></p>
+<p class="sub">Скажи «включи 2Д», и песня сама заиграет · <b>версия 23 · Android</b></p>
 <div class="dev"><div class="scr"><canvas id="c" width="128" height="64"></canvas><div class="fv" id="ytBox" hidden><iframe id="yt" title="Клип YouTube" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div></div><div class="ring" id="ring"></div></div>
 <div class="st" id="st">ждёт команду</div>
 <div class="you" id="you"></div>
@@ -809,6 +809,7 @@ function extra(s,raw){
  if(wearCmd(s))return true;
  if(timeCmd(s))return true;
  if(dailyCmd(s))return true;
+ if(/батаре|сколько заряда|уровень заряда|сколько у тебя процент/.test(s)&&!/таймер|будильник/.test(s)){speak(batt?(batt.charging?'Я заряжаюсь, сейчас '+batt.pct+' процентов.':'У меня '+batt.pct+' процентов заряда.'):'Я работаю от розетки, батареи у меня нет.',back);return true;}
  if(/рекорд|прош[её]л .+ на \d/.test(s)&&recCmd(s,raw))return true;
  if(/покажи часы|включи часы|режим часов/.test(s)){speak('Показываю часы!',()=>{set('clock');lastAct=0;});return true;}
  if(/лисий прыжок|игра прыжок|включи игру|игру с прыжками/.test(s)||(/поиграем|давай играть|хочу играть/.test(s)&&!/викторин|числ|умножени|счет/.test(s))){startGame();return true;}
@@ -877,7 +878,16 @@ $('sndf').onchange=e=>{const f=e.target.files[0];if(f)saveSound(f);e.target.valu
 $('sndx').onclick=clearSound;$('stopAlarm').onclick=()=>{const k=ringing&&ringing.kind;stopRing(true);if(k==='alarm')morning();};
 $('city').value=ls.get('tdk_city')||'';$('citys').onclick=()=>{ls.set('tdk_city',$('city').value.trim());$('citys').textContent='Сохранено ✓';setTimeout(()=>$('citys').textContent='Сохранить',1500);};
 drawAlarms();loadSound();drawFavs();drawTodos();drawVoiceBox();loadVoices2();drawHat();
-window.TENDOKI_API={answer:t=>answer(String(t||'')),set:(m,t)=>set(m,t),mood:()=>mood};
+/* ---------- батарея (только на настоящей колонке с датчиком) ---------- */
+let batt=null,battWarned=0;
+function battUpdate(b){const prev=batt;batt=b;if(!b)return;
+ if(b.charging&&prev&&!prev.charging){battWarned=0;speak('Спасибо! Заряжаюсь. Сейчас '+b.pct+' процентов.',back);return;}
+ if(!b.charging&&prev&&prev.charging&&b.pct>=95){speak('Я полностью заряжена!',back);return;}
+ if(b.charging)return;
+ if(b.pct<=5&&battWarned<3){battWarned=3;set('sleep');speak('Батарея почти села, всего '+b.pct+' процентов! Срочно поставь меня на зарядку, а то я выключусь.',back);}
+ else if(b.pct<=10&&battWarned<2){battWarned=2;speak('У меня '+b.pct+' процентов. Заряди меня, пожалуйста!',back);}
+ else if(b.pct<=20&&battWarned<1){battWarned=1;speak('Батарея садится: '+b.pct+' процентов. Скоро нужна зарядка.',back);}}
+window.TENDOKI_API={answer:t=>answer(String(t||'')),set:(m,t)=>set(m,t),mood:()=>mood,say:t=>speak(String(t||''),back),battery:battUpdate};
 $('gvoice').onclick=e=>{e.stopPropagation();voiceJump(!voiceGame);};
 new MutationObserver(()=>{const d=document.querySelector('.dev'),v=!$('ytBox').hidden;if(!v&&d.classList.contains('vid')){d.classList.add('back');setTimeout(()=>d.classList.remove('back'),700);}d.classList.toggle('vid',v);}).observe($('ytBox'),{attributes:true,attributeFilter:['hidden']});
 $('nx').onclick=()=>answer('следующая');$('sx').onclick=()=>answer('выключи');

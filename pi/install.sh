@@ -37,7 +37,7 @@ python3 "$DIR/make_page.py" "$DIR/../pc/TENDOKI_PC.html" "$DIR/pi_bridge.html" "
 echo "== 5/6 Ставлю распознавание речи (Vosk)"
 [ -d "$T/venv" ] || python3 -m venv "$T/venv"
 "$T/venv/bin/pip" install --upgrade pip
-"$T/venv/bin/pip" install vosk
+"$T/venv/bin/pip" install vosk smbus2
 if [ ! -d "$T/model" ]; then
   curl -L -o /tmp/vosk-ru.zip https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip
   unzip -q /tmp/vosk-ru.zip -d "$T"

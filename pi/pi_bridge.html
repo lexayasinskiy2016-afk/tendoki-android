@@ -12,6 +12,7 @@
  const res=(t,fin)=>({resultIndex:0,results:[{0:{transcript:t},isFinal:fin,length:1}]});
  function onMsg(e){let d;try{d=JSON.parse(e.data);}catch(x){return;}const api=window.TENDOKI_API;
   if(d.type==='partial'){if(cur&&cur.interimResults&&cur.onresult)cur.onresult(res(d.text,false));return;}
+  if(d.type==='battery'){if(api&&api.battery)api.battery({pct:d.pct,charging:!!d.charging});return;}
   if(d.type!=='final')return;
   if(cur){const r=cur;if(r.onresult)r.onresult(res(d.text,true));if(!r.continuous){cur=null;if(r.onend)r.onend();}return;}
   if(!api)return;

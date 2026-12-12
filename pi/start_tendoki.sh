@@ -7,7 +7,9 @@ cd "$T" || exit 1
 xset s off 2>/dev/null; xset -dpms 2>/dev/null; xset s noblank 2>/dev/null
 
 pkill -f tendoki_helper.py 2>/dev/null
-"$T/venv/bin/python" "$T/tendoki_helper.py" >> "$T/helper.log" 2>&1 &
+BATT=""
+[ -f "$T/battery_bus" ] && BATT="--battery-bus $(cat "$T/battery_bus")"
+"$T/venv/bin/python" "$T/tendoki_helper.py" $BATT >> "$T/helper.log" 2>&1 &
 
 for i in $(seq 1 40); do
   curl -s -o /dev/null http://localhost:8080/ && break

@@ -160,6 +160,65 @@ def listen_loop():
         time.sleep(2)
 
 
+
+# ---------- battery (optional INA219 sensor on I2C, address 0x40) ----------
+# One Li-ion cell: 4.2 V full, about 3.3 V empty (under load).
+CELL = [(4.15, 100), (4.05, 90), (3.95, 80), (3.87, 70), (3.80, 60), (3.75, 50),
+        (3.71, 40), (3.67, 30), (3.62, 20), (3.55, 10), (3.45, 5), (3.30, 0)]
+
+
+def volts_to_pct(v):
+    if v >= CELL[0][0]:
+        return 100
+    for (v1, p1), (v2, p2) in zip(CELL, CELL[1:]):
+        if v >= v2:
+            return int(round(p2 + (p1 - p2) * (v - v2) / (v1 - v2)))
+    return 0
+
+
+def battery_loop(bus_no, addr=0x40):
+    try:
+        from smbus2 import SMBus
+    except ImportError:
+        log("smbus2 is not installed: battery check is off")
+        return
+    try:
+        bus = SMBus(bus_no)
+    except OSError as e:
+        log("battery sensor not reachable:", e)
+        return
+
+    def word(reg):
+        raw = bus.read_word_data(addr, reg)
+        return ((raw & 0xFF) << 8) | (raw >> 8)      # INA219 sends the high byte first
+
+    hist = []
+    last = None
+    while True:
+        try:
+            volts = (word(0x02) >> 3) * 0.004            # bus voltage register, 4 mV per step
+            shunt = word(0x01)
+            if shunt & 0x8000:
+                shunt -= 1 << 16
+            shunt_mv = shunt * 0.01                       # shunt voltage register, 10 uV per step
+        except OSError as e:
+            log("battery read failed:", e)
+            time.sleep(30)
+            continue
+        hist.append(volts)
+        hist = hist[-6:]
+        v = sum(hist) / len(hist)
+        # Current flows into the battery while charging; wire the sensor so that
+        # charging gives a negative shunt voltage (swap VIN+ and VIN- if it is the other way).
+        charging = shunt_mv < -0.5
+        state = {"type": "battery", "pct": volts_to_pct(v), "volts": round(v, 2), "charging": charging}
+        if last is None or state["pct"] != last["pct"] or state["charging"] != last["charging"]:
+            log("battery:", state)
+            last = state
+        push(state)
+        time.sleep(20)
+
+
 # ---------- web server ----------
 class Handler(SimpleHTTPRequestHandler):
     test_mode = False
@@ -229,6 +288,10 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path == "/stop-say":
             stop_speaking()
             return self._ok()
+        if self.path == "/test-battery" and self.test_mode:
+            b = self._body()
+            push({"type": "battery", "pct": int(b.get("pct", 50)), "charging": bool(b.get("charging"))})
+            return self._ok()
         if self.path == "/test-utt" and self.test_mode:
             handle_utterance(str(self._body().get("text", "")))
             return self._ok()
@@ -239,10 +302,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--test", action="store_true", help="no microphone, no voice; POST /test-utt")
+    ap.add_argument("--battery-bus", type=int, default=None,
+                    help="I2C bus number of an INA219 battery sensor (leave out if there is no battery)")
     args = ap.parse_args()
     Handler.test_mode = args.test
     if not args.test:
         threading.Thread(target=listen_loop, daemon=True).start()
+    if args.battery_bus is not None:
+        threading.Thread(target=battery_loop, args=(args.battery_bus,), daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     srv.daemon_threads = True
     log("TENDOKI helper on http://localhost:%d" % args.port)
