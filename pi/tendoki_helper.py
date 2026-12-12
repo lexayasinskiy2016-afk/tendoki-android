@@ -193,6 +193,7 @@ def battery_loop(bus_no, addr=0x40):
         return ((raw & 0xFF) << 8) | (raw >> 8)      # INA219 sends the high byte first
 
     hist = []
+    trend = []
     last = None
     while True:
         try:
@@ -210,7 +211,12 @@ def battery_loop(bus_no, addr=0x40):
         v = sum(hist) / len(hist)
         # Current flows into the battery while charging; wire the sensor so that
         # charging gives a negative shunt voltage (swap VIN+ and VIN- if it is the other way).
-        charging = shunt_mv < -0.5
+        # If the sensor only measures voltage (no wire cut, shunt reads about 0),
+        # charging is noticed by the voltage going up over the last few minutes.
+        trend.append(volts)
+        trend[:] = trend[-15:]
+        rising = len(trend) >= 10 and (sum(trend[-3:]) / 3 - sum(trend[:3]) / 3) > 0.03
+        charging = shunt_mv < -0.5 or rising or volts > 4.17
         state = {"type": "battery", "pct": volts_to_pct(v), "volts": round(v, 2), "charging": charging}
         if last is None or state["pct"] != last["pct"] or state["charging"] != last["charging"]:
             log("battery:", state)
